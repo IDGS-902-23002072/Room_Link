@@ -112,6 +112,21 @@ export interface ExportRequestRow {
   isGood: number;
 }
 
+/** Fila de la bitácora de trazabilidad (mon_activity_log) para exportar. */
+export interface ExportActivityRow {
+  occurredAt: Date;
+  module: string;
+  operation: string;
+  result: string;
+  message: string;
+  actorId: string | null;
+  httpStatus: number | null;
+  durationMs: number | null;
+  requestId: string | null;
+  sliId: string | null;
+  source: string;
+}
+
 export interface MonitoringAdminRepository {
   getCompliance(period: string): Promise<ComplianceRow[]>;
   getCatalog(): Promise<CatalogRow[]>;
@@ -124,4 +139,5 @@ export interface MonitoringAdminRepository {
   getResults(runId: string): Promise<TestResultRow[]>;
   getLogbook(filters: LogbookFilters): Promise<LogbookRow[]>;
   getRequestExport(start: Date, end: Date): Promise<ExportRequestRow[]>;
+  getActivityExport(start: Date, end: Date): Promise<ExportActivityRow[]>;
 }

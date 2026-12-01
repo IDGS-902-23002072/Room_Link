@@ -73,6 +73,7 @@ export class MessagingService {
           type: "MessageSentEvent",
           aggregateId: String(message.id),
           payload: {
+            actorId: senderId,
             messageId: message.id,
             roomId,
             senderId,

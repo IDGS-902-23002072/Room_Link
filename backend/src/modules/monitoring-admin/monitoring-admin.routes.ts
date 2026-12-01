@@ -22,5 +22,6 @@ export const createMonitoringAdminRoutes = (
   router.get("/tests/runs/:id", guard, controller.run);
   router.get("/logbook", guard, controller.logbook);
   router.get("/export/requests.csv", guard, controller.exportRequests);
+  router.get("/export/activity.csv", guard, controller.exportActivity);
   return router;
 };

@@ -15,6 +15,7 @@ import {
   type RoomCostItemRecord,
   type RoomCostKind,
 } from "../../domain/index.js";
+import type { DomainEventPublisher } from "../auth/auth.ports.js";
 
 // ======================================================
 // INTERFACES
@@ -376,6 +377,7 @@ function validarCantidadFotografias(
 export class RoomsService {
   constructor(
     private roomRepo: IRoomListingRepository,
+    private readonly events?: DomainEventPublisher,
   ) { }
 
   // ====================================================
@@ -851,6 +853,12 @@ export class RoomsService {
     room.publish();
 
     await this.roomRepo.update(room);
+
+    await this.events?.publish({
+      type: "RoomPublishedEvent",
+      aggregateId: room.id,
+      payload: { actorId: room.hostId, hostId: room.hostId, listingId: room.id },
+    });
 
     return room;
   }

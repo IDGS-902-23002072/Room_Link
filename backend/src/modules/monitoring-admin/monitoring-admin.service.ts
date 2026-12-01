@@ -8,6 +8,7 @@ import {
   type TestSuiteDefinition,
 } from "../../monitoring/testRunner.js";
 import type { MonitoringIngestService } from "../monitoring/monitoring.service.js";
+import type { ActorEmailResolver } from "../../shared/ActorEmailResolver.js";
 import type { MonitoringAdminRepository, TestRunRow } from "./monitoring-admin.ports.js";
 
 export interface SliPanelRow {
@@ -127,6 +128,7 @@ export class MonitoringAdminService {
     private readonly repository: MonitoringAdminRepository,
     private readonly testRunner: TestRunExecutor = new ProcessTestRunExecutor(),
     private readonly ingest: MonitoringIngestService | null = null,
+    private readonly actorEmails: ActorEmailResolver | null = null,
   ) {}
 
   /** Cualquier fallo de la base de monitoreo se vuelve un 503 controlado. */
@@ -377,6 +379,21 @@ export class MonitoringAdminService {
     const { start, end } = this.window(resolved);
     const rows = await this.read(() => this.repository.getRequestExport(start, end));
     return { period: resolved, rows };
+  };
+
+  exportActivity = async (period: string | undefined) => {
+    const resolved = this.period(period);
+    const { start, end } = this.window(resolved);
+    const rows = await this.read(() => this.repository.getActivityExport(start, end));
+    const actorIds = rows.flatMap((row) => row.actorId ? [row.actorId] : []);
+    // El correo se consulta al exportar; jamás se escribe en roomlink_monitor.
+    const emails = this.actorEmails
+      ? await this.actorEmails.byIds(actorIds)
+      : new Map<string, string>();
+    return {
+      period: resolved,
+      rows: rows.map((row) => ({ ...row, actorEmail: row.actorId ? emails.get(row.actorId) ?? null : null })),
+    };
   };
 
   suites = (): TestSuiteDefinition[] => TEST_SUITES.map((item) => ({ ...item }));

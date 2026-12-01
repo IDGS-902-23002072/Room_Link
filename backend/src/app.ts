@@ -22,6 +22,7 @@ import {
 } from "./domain/index.js";
 import {
   DrizzleUserRepository,
+  DrizzleActorEmailResolver,
   DrizzleProfileRepository,
   DrizzleRoomListingRepository,
   DrizzleApplicationRepository,
@@ -302,7 +303,7 @@ export const createApp = (dependencies: AppDependencies = {}): Hono => {
   app.route("/api/v1/profiles", createProfileRoutes(profileController, authService));
 
   // 3. Rooms Module
-  const roomsService = new RoomsService(roomRepo);
+  const roomsService = new RoomsService(roomRepo, authDependencies.eventPublisher);
   const roomsController = new RoomsController(roomsService);
   app.route("/api/v1/rooms", createRoomsRoutes(roomsController, authService));
   app.route("/api/v1/geolocation", createGeolocationRoutes(new GeolocationService(), roomsService, authService));
@@ -442,7 +443,10 @@ export const createApp = (dependencies: AppDependencies = {}): Hono => {
   if (typeof subscribable.subscribe === "function") {
     activityLogConsumer.register(subscribable);
   }
-  const activityLogController = new ActivityLogController(activityLogService);
+  const activityLogController = new ActivityLogController(
+    activityLogService,
+    new DrizzleActorEmailResolver(db),
+  );
   app.route(
     "/api/v1/admin/activity-log",
     createActivityLogRoutes(activityLogController, authService),
@@ -453,6 +457,7 @@ export const createApp = (dependencies: AppDependencies = {}): Hono => {
     dependencies.monitoringAdminRepo ?? new DrizzleMonitoringAdminRepository(),
     dependencies.testRunner ?? new ProcessTestRunExecutor(),
     monitoringIngestService,
+    new DrizzleActorEmailResolver(db),
   );
   const monitoringAdminController = new MonitoringAdminController(monitoringAdminService);
   app.route(

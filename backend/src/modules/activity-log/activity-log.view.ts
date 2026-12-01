@@ -5,6 +5,8 @@ import type { DomainEvent } from "../notifications/event-bus.js";
 export interface ActivityLogDTO {
   id: number | null;
   userId: string | null;
+  /** Correo del actor, resuelto desde `auth_users`; null si no hay actor o no se encontró. */
+  userEmail: string | null;
   /** Tipo de evento tal como se guardó. Se conserva para poder rastrearlo. */
   action: string;
   /** Qué se hizo, en palabras: "Inicio de sesión" en vez de LoginSucceededEvent. */
@@ -33,11 +35,12 @@ const describe = (entry: ActivityLogEntry) =>
   } as DomainEvent);
 
 export class ActivityLogView {
-  static toDTO(entry: ActivityLogEntry): ActivityLogDTO {
+  static toDTO(entry: ActivityLogEntry, userEmail: string | null = null): ActivityLogDTO {
     const descrito = describe(entry);
     return {
       id: entry.id,
       userId: entry.userId,
+      userEmail,
       action: entry.action,
       operation: descrito.action,
       module: descrito.module,
@@ -49,7 +52,12 @@ export class ActivityLogView {
     };
   }
 
-  static toList(items: ActivityLogEntry[]): ActivityLogDTO[] {
-    return items.map((e) => ActivityLogView.toDTO(e));
+  static toList(
+    items: ActivityLogEntry[],
+    emails: Map<string, string> = new Map(),
+  ): ActivityLogDTO[] {
+    return items.map((e) =>
+      ActivityLogView.toDTO(e, e.userId ? emails.get(e.userId) ?? null : null),
+    );
   }
 }

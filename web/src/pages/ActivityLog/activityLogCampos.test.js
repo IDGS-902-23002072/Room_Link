@@ -57,6 +57,23 @@ test('el CSV lleva módulo, operación legible, resultado y mensaje', () => {
   assert.ok(row.includes('"LoginSucceededEvent"'))
 })
 
+test('el CSV incluye el correo del actor junto al id', () => {
+  const csv = toCsv([
+    {
+      createdAt: '2026-12-01T02:47:00.000Z',
+      action: 'MessageSentEvent',
+      userId: 'u-1',
+      userEmail: 'ana@roomlink.test',
+      ipAddress: null,
+      metadata: {},
+    },
+  ])
+  const [header, row] = csv.split(SALTO)
+  assert.ok(header.includes('Correo'), 'falta la columna Correo')
+  assert.ok(row.includes('"u-1"'))
+  assert.ok(row.includes('"ana@roomlink.test"'))
+})
+
 test('una fila sin los campos nuevos no rompe el CSV', () => {
   const csv = toCsv([
     {

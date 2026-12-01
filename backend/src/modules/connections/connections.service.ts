@@ -76,6 +76,7 @@ export class ConnectionsService {
         aggregateId: connection.id,
         payload: {
           connectionId: connection.id,
+          actorId: connection.addresseeId,
           requesterId: connection.requesterId,
           addresseeId: connection.addresseeId,
         },

@@ -92,7 +92,7 @@ function csvCell(value) {
  */
 export function toCsv(items) {
   const rows = [
-    ['Fecha', 'Módulo', 'Operación', 'Resultado', 'Mensaje', 'Quién', 'Evento', 'IP', 'Detalle'],
+    ['Fecha', 'Módulo', 'Operación', 'Resultado', 'Mensaje', 'Quién', 'Correo', 'Evento', 'IP', 'Detalle'],
   ]
   for (const item of items) {
     rows.push([
@@ -102,6 +102,7 @@ export function toCsv(items) {
       item.result ?? '',
       item.message ?? '',
       item.userId ?? '',
+      item.userEmail ?? '',
       item.action,
       item.ipAddress ?? '',
       JSON.stringify(item.metadata ?? {}),

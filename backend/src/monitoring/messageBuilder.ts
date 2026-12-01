@@ -24,6 +24,9 @@ const ACTION_BY_EVENT: Record<string, string> = {
   ListingModeratedEvent: "Moderación de anuncio",
   SanctionIssuedEvent: "Sanción aplicada",
   MessageSentEvent: "Mensaje enviado",
+  ApplicationCreatedEvent: "Nueva postulación",
+  CompatibilityAnswersSavedEvent: "Test de compatibilidad",
+  RoomPublishedEvent: "Publicación de anuncio",
 };
 
 const MODULE_BY_EVENT: Record<string, string> = {
@@ -36,6 +39,9 @@ const MODULE_BY_EVENT: Record<string, string> = {
   ListingModeratedEvent: "moderación",
   SanctionIssuedEvent: "sanciones",
   MessageSentEvent: "mensajería",
+  ApplicationCreatedEvent: "postulaciones",
+  CompatibilityAnswersSavedEvent: "compatibilidad",
+  RoomPublishedEvent: "anuncios",
 };
 
 /** Solo claves inocuas: nunca correo, token, IP, userAgent ni cuerpo de mensaje. */
@@ -659,6 +665,27 @@ export function describeDomainEvent(
         result: "success",
         message:
           "Se envió un mensaje en el chat correctamente. El sistema lo guardó en la conversación y avisó a los participantes.",
+      };
+    case "ApplicationCreatedEvent":
+      return {
+        ...common,
+        result: "success",
+        message:
+          "Se registró una nueva postulación a un anuncio. El sistema la guardó en estado pendiente para que el anfitrión la revise.",
+      };
+    case "CompatibilityAnswersSavedEvent":
+      return {
+        ...common,
+        result: "success",
+        message:
+          "Se guardaron las respuestas del test de compatibilidad. El sistema actualizó el perfil de afinidad del usuario.",
+      };
+    case "RoomPublishedEvent":
+      return {
+        ...common,
+        result: "success",
+        message:
+          "Se publicó un anuncio de habitación. El sistema cambió el borrador a publicado y lo hizo visible en la búsqueda.",
       };
     default:
       return {

@@ -245,6 +245,7 @@ export class ModerationService {
       type: "ListingModeratedEvent",
       aggregateId: input.listingId,
       payload: {
+        actorId: input.reviewerId,
         listingId: input.listingId,
         reviewerId: input.reviewerId,
         status: input.decision,

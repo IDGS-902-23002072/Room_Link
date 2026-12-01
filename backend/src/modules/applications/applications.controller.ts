@@ -124,7 +124,7 @@ export class ApplicationsController {
         );
       }
 
-      const updated = await this.applicationsService.decide(id, decision);
+      const updated = await this.applicationsService.decide(id, decision, principal.userId);
       return c.json(ApplicationView.toResponse(updated), 200);
     } catch (err: unknown) {
       const { error, code, status } = errorResponse(err);

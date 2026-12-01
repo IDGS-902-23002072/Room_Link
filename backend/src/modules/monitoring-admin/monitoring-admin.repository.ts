@@ -4,6 +4,7 @@ import type {
   BackupRow,
   CatalogRow,
   ComplianceRow,
+  ExportActivityRow,
   ExportRequestRow,
   LogbookFilters,
   LogbookRow,
@@ -175,6 +176,16 @@ export class DrizzleMonitoringAdminRepository implements MonitoringAdminReposito
               role, sli_id AS sliId, source, is_good AS isGood
          FROM mon_request_log WHERE occurred_at >= ? AND occurred_at < ?
         ORDER BY occurred_at`,
+      [start, end],
+    );
+
+  getActivityExport = async (start: Date, end: Date): Promise<ExportActivityRow[]> =>
+    this.rows<ExportActivityRow>(
+      `SELECT occurred_at AS occurredAt, module, action AS operation, result, message,
+              actor_id AS actorId, http_status AS httpStatus, duration_ms AS durationMs,
+              request_id AS requestId, sli_id AS sliId, source
+         FROM mon_activity_log WHERE occurred_at >= ? AND occurred_at < ?
+        ORDER BY occurred_at ASC, id ASC`,
       [start, end],
     );
 }

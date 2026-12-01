@@ -2,6 +2,7 @@ import type {
   BackupRow,
   CatalogRow,
   ComplianceRow,
+  ExportActivityRow,
   ExportRequestRow,
   LogbookFilters,
   LogbookRow,
@@ -25,4 +26,5 @@ export class FakeMonitoringAdminRepo implements MonitoringAdminRepository {
   getResults = async (): Promise<TestResultRow[]> => [];
   getLogbook = async (_filters: LogbookFilters): Promise<LogbookRow[]> => [];
   getRequestExport = async (): Promise<ExportRequestRow[]> => [];
+  getActivityExport = async (): Promise<ExportActivityRow[]> => [];
 }

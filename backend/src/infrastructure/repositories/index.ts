@@ -1,4 +1,5 @@
 export * from "./DrizzleUserRepository.js";
+export * from "./DrizzleActorEmailResolver.js";
 export * from "./DrizzleAuthRepositories.js";
 export * from "./DrizzleMessagingRepository.js";
 export * from "./DrizzleModerationRepository.js";

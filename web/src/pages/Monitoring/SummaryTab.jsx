@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Button from '../../components/Button/Button.jsx'
 import Card from '../../components/Card/Card.jsx'
 import Notice from '../../components/Notice/Notice.jsx'
-import { downloadRequestsCsv, monthLabel } from './monitoring.js'
+import { downloadActivityCsv, downloadRequestsCsv, monthLabel } from './monitoring.js'
 import styles from './Monitoring.module.css'
 
 /**
@@ -20,12 +20,12 @@ export default function SummaryTab({ month, token }) {
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
 
-  async function download() {
+  async function download(kind) {
     setDownloading(true)
     setError('')
     setDone(false)
     try {
-      await downloadRequestsCsv(month, token)
+      await (kind === 'activity' ? downloadActivityCsv(month, token) : downloadRequestsCsv(month, token))
       setDone(true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo exportar el CSV.')
@@ -40,11 +40,14 @@ export default function SummaryTab({ month, token }) {
         <div>
           <h2 className={styles.sectionTitle}>Exporte de {monthLabel(month)}</h2>
           <p className={styles.cardNote}>
-            CSV con fecha, patrón de ruta, estatus, duración, rol e indicador de cada petición
-            registrada. Sin correos, tokens ni URLs con identificadores.
+            Descarga la actividad con fecha, módulo, operación, mensaje e ID del actor.
+            El correo aparece cuando el servidor tiene acceso a las cuentas de usuarios.
           </p>
         </div>
-        <Button loading={downloading} onClick={download} variant="secondary">
+        <Button loading={downloading} onClick={() => download('activity')} variant="secondary">
+          Descargar actividad (CSV)
+        </Button>
+        <Button disabled={downloading} onClick={() => download('requests')} variant="secondary">
           Descargar solicitudes (CSV)
         </Button>
       </Card>

@@ -100,6 +100,26 @@ export class MonitoringAdminController {
       });
     });
 
+  exportActivity = async (c: AuthContext): Promise<Response> =>
+    this.handle(c, async () => {
+      const { period, rows } = await this.service.exportActivity(c.req.query("month"));
+      const header = [
+        "period", "occurred_at_utc6", "module", "operation", "result", "message",
+        "actor_id", "actor_email", "http_status", "duration_ms", "request_id", "sli_id", "source",
+      ];
+      const lines = [header.map(csvCell).join(",")];
+      for (const row of rows) {
+        lines.push([
+          period, localStamp(row.occurredAt), row.module, row.operation, row.result, row.message,
+          row.actorId, row.actorEmail, row.httpStatus, row.durationMs, row.requestId, row.sliId, row.source,
+        ].map(csvCell).join(","));
+      }
+      return c.text(`\uFEFF${lines.join("\r\n")}\r\n`, 200, {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="actividad-${period}.csv"`,
+      });
+    });
+
   private async handle(c: AuthContext, operation: () => Promise<Response>): Promise<Response> {
     try {
       return await operation();

@@ -4,11 +4,15 @@ import type { ActivityLogFilter } from "../../domain/index.js";
 import type { AuthVariables } from "../auth/index.js";
 import type { ActivityLogService } from "./activity-log.service.js";
 import { ActivityLogView } from "./activity-log.view.js";
+import type { ActorEmailResolver } from "../../shared/ActorEmailResolver.js";
 
 type AuthContext = Context<{ Variables: AuthVariables }>;
 
 export class ActivityLogController {
-  constructor(private readonly service: ActivityLogService) {}
+  constructor(
+    private readonly service: ActivityLogService,
+    private readonly emails?: ActorEmailResolver,
+  ) {}
 
   list = async (c: AuthContext) =>
     this.handle(c, async () => {
@@ -37,7 +41,11 @@ export class ActivityLogController {
         this.service.list(filter),
         this.service.count(filter),
       ]);
-      return c.json({ items: ActivityLogView.toList(items), total });
+      const ids = items
+        .map((entry) => entry.userId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+      const emails = this.emails ? await this.emails.byIds(ids) : new Map<string, string>();
+      return c.json({ items: ActivityLogView.toList(items, emails), total });
     });
 
   private async handle(c: AuthContext, op: () => Promise<Response>): Promise<Response> {

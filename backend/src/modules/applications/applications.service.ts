@@ -27,7 +27,18 @@ export class ApplicationsService {
       createdAt: new Date(),
     });
 
-    return await this.appRepo.create(app);
+    const created = await this.appRepo.create(app);
+    await this.events?.publish({
+      type: "ApplicationCreatedEvent",
+      aggregateId: created.id,
+      payload: {
+        actorId: input.applicantId,
+        applicantId: input.applicantId,
+        listingId: input.listingId,
+        status: created.status,
+      },
+    });
+    return created;
   }
 
   async getByApplicant(applicantId: string): Promise<Application[]> {
@@ -61,7 +72,7 @@ export class ApplicationsService {
     await this.appRepo.deleteById(id);
   }
 
-  async decide(id: string, decision: ApplicationDecision): Promise<Application> {
+  async decide(id: string, decision: ApplicationDecision, reviewerId: string): Promise<Application> {
     const app = await this.appRepo.findById(id);
     if (!app) {
       throw new AppError("Solicitud no encontrada.", 404, "APPLICATION_NOT_FOUND");
@@ -83,7 +94,7 @@ export class ApplicationsService {
     await this.events?.publish({
       type: "ApplicationStatusChanged",
       aggregateId: app.id,
-      payload: { applicantId: app.applicantId, listingId: app.listingId, status: app.status },
+      payload: { actorId: reviewerId, reviewerId, applicantId: app.applicantId, listingId: app.listingId, status: app.status },
     });
     return app;
   }

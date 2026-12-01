@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRequest } from "../../src/monitoring/messageBuilder.js";
+import { describeDomainEvent, describeRequest } from "../../src/monitoring/messageBuilder.js";
 import { SLI_CATALOG } from "../../src/monitoring/sliCatalog.js";
 
 /**
@@ -81,4 +81,24 @@ describe("El resultado se explica en palabras", () => {
     expect(descrito.result).toBe("success");
     expect(descrito.message.toLowerCase()).toContain("anuncio");
   });
+});
+
+describe("Los eventos de negocio conservan al actor", () => {
+  for (const [type, module] of [
+    ["ConnectionRequestedEvent", "conexiones"],
+    ["ConnectionAcceptedEvent", "conexiones"],
+    ["ApplicationStatusChanged", "postulaciones"],
+    ["ApplicationCreatedEvent", "postulaciones"],
+    ["ListingModeratedEvent", "moderación"],
+    ["MessageSentEvent", "mensajería"],
+    ["CompatibilityAnswersSavedEvent", "compatibilidad"],
+    ["RoomPublishedEvent", "anuncios"],
+  ] as Array<[string, string]>) {
+    it(`${type} se atribuye al actor`, () => {
+      const row = describeDomainEvent({ type, aggregateId: "item-1", payload: { actorId: "usuario-1" } }, "real");
+      expect(row.actorId).toBe("usuario-1");
+      expect(row.module).toBe(module);
+      expect(JSON.stringify(row)).not.toContain("@roomlink.test");
+    });
+  }
 });

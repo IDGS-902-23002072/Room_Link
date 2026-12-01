@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/app.js";
+import { MonitoringAdminController, MonitoringAdminService } from "../../src/modules/monitoring-admin/index.js";
 import { User } from "../../src/domain/entities/User.js";
 import type { IUserRepository } from "../../src/domain/repositories/IUserRepository.js";
 import { BatchedMonitorWriter, type MonitorRecord, type MonitorSink } from "../../src/monitoring/writer.js";
@@ -8,6 +10,7 @@ import type {
   BackupRow,
   CatalogRow,
   ComplianceRow,
+  ExportActivityRow,
   ExportRequestRow,
   LogbookFilters,
   LogbookRow,
@@ -53,6 +56,7 @@ class FakeRepo implements MonitoringAdminRepository {
   results: TestResultRow[] = [];
   logbook: LogbookRow[] = [];
   exported: ExportRequestRow[] = [];
+  activity: ExportActivityRow[] = [];
   fail = false;
 
   private guard<T>(value: T): T {
@@ -76,6 +80,7 @@ class FakeRepo implements MonitoringAdminRepository {
     this.guard(this.runs.find((row) => row.id === id) ?? null);
   getResults = async (): Promise<TestResultRow[]> => this.guard(this.results);
   getRequestExport = async (): Promise<ExportRequestRow[]> => this.guard(this.exported);
+  getActivityExport = async (): Promise<ExportActivityRow[]> => this.guard(this.activity);
 
   getLogbook = async (filters: LogbookFilters): Promise<LogbookRow[]> => {
     let rows = this.guard([...this.logbook]).sort(
@@ -190,6 +195,27 @@ async function tokenFor(app: ReturnType<typeof createApp>, email: string): Promi
 }
 
 describe("F6 · panel de monitoreo para administradores", () => {
+  it("exporta actividad en orden con actor y correo resuelto al vuelo, sin fórmulas CSV", async () => {
+    const repo = fullRepo();
+    repo.activity = [
+      { occurredAt: new Date("2026-11-05T12:01:00Z"), module: "mensajería", operation: "Mensaje enviado", result: "success", message: "Mensaje guardado", actorId: "actor-1", httpStatus: null, durationMs: null, requestId: null, sliId: null, source: "real" },
+      { occurredAt: new Date("2026-11-05T12:00:00Z"), module: "anuncios", operation: "Publicación", result: "success", message: "=SUM(1,1)", actorId: null, httpStatus: 200, durationMs: 30, requestId: "req-1", sliId: null, source: "real" },
+    ];
+    repo.getActivityExport = async () => [...repo.activity].sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
+    const service = new MonitoringAdminService(repo, undefined, null, {
+      byIds: async (ids) => new Map(ids.map((id) => [id, "actor@roomlink.test"])),
+    });
+    const controller = new MonitoringAdminController(service);
+    const app = new Hono();
+    app.get("/export/activity.csv", controller.exportActivity as never);
+    const response = await app.request("/export/activity.csv?month=2026-11");
+    expect(response.status).toBe(200);
+    const csv = await response.text();
+    expect(csv).toContain('"actor_id","actor_email"');
+    expect(csv).toContain('"actor-1","actor@roomlink.test"');
+    expect(csv).toContain("'=SUM(1,1)");
+    expect(csv.indexOf('"Publicación"')).toBeLessThan(csv.indexOf('"Mensaje enviado"'));
+  });
   it("muestra el mes completo: disponibilidad, racha, SLO, transacciones y última corrida", async () => {
     const { app, writer } = setup(fullRepo());
     const token = await tokenFor(app, "admin@roomlink.test");

@@ -89,6 +89,19 @@ export async function downloadRequestsCsv(month, token) {
   URL.revokeObjectURL(url)
 }
 
+export async function downloadActivityCsv(month, token) {
+  const response = await apiFetch(`${BASE}/export/activity.csv${query({ month })}`, {
+    token,
+    accept: 'text/csv',
+  })
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `actividad-${month}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 /** Tablero por módulo y día. Público: la página de estado no pide sesión. */
 export function getStatusBoard({ days = 90, source = 'all' } = {}) {
   return apiRequest(`/api/v1/status/board${query({ days, source })}`)

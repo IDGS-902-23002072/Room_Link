@@ -69,6 +69,11 @@ export class CompatibilityService {
       updatedAt: now,
     });
     await this.repository.save(profile);
+    await this.events?.publish({
+      type: "CompatibilityAnswersSavedEvent",
+      aggregateId: userId,
+      payload: { actorId: userId, userId },
+    });
     return {
       completed: true,
       answers: profile.answers,
@@ -128,7 +133,7 @@ export class CompatibilityService {
     await this.events?.publish({
       type: "ConnectionRequestedEvent",
       aggregateId: connection.id,
-      payload: { requesterId, addresseeId },
+      payload: { actorId: requesterId, requesterId, addresseeId },
     });
     return connection;
   }

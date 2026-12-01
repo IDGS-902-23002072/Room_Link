@@ -192,6 +192,7 @@ export default function ActivityLog() {
                     {item.message ? <p className={styles.entryMessage}>{item.message}</p> : null}
                     <p className={styles.entryMeta}>
                       Quién: <code>{item.userId ?? 'Sistema'}</code>
+                      {item.userEmail ? <> · <code>{item.userEmail}</code></> : null}
                       {item.ipAddress ? <> · IP: <code>{item.ipAddress}</code></> : null}
                       {' · '}Evento: <code>{item.action}</code>
                     </p>
