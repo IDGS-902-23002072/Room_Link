@@ -411,3 +411,23 @@
     font-size: 1.6rem;
   }
 }
+
+/* Botón que abre la traza de una operación desde la columna Solicitud. */
+.traceButton {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--teal);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.traceButton:hover {
+  color: var(--teal-strong);
+}
+
+.traceButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
