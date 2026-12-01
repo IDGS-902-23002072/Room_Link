@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   emitTestRecord,
@@ -41,6 +42,49 @@ describe("F4/F6 · puente seguro de registros de la suite", () => {
       expect(parsed[0].value.requestId).toBe(requestId);
       expect(parsed[0].value.source).toBe("test");
       expect(parsed[0].value.httpStatus).toBe(201);
+    }
+  });
+
+  it("conserva quién hizo la operación, validado como UUID", () => {
+    // Regresión: el puente ponía `actorId: null` al sanear, así que todo lo
+    // que registraban las suites llegaba a la bitácora sin actor.
+    const actorId = randomUUID();
+    const linea = (actor: unknown) =>
+      JSON.stringify({
+        origin: "monitoring",
+        event: "monitor_record",
+        record: {
+          kind: "activity",
+          value: {
+            module: "habitaciones",
+            action: "Publicación de anuncio",
+            result: "success",
+            message: "Se publicó el anuncio.",
+            httpStatus: 200,
+            durationMs: 9,
+            requestId,
+            sliId: "7.4",
+            actorId: actor,
+            source: "test",
+            detail: {},
+          },
+        },
+      });
+
+    const valido = parseTestRecords(linea(actorId));
+    expect(valido).toHaveLength(1);
+    if (valido[0]?.kind === "activity") expect(valido[0].value.actorId).toBe(actorId);
+
+    // Las suites usan ids etiquetados; también valen.
+    const etiquetado = parseTestRecords(linea("mon-test-20261201-3205-host"));
+    if (etiquetado[0]?.kind === "activity") {
+      expect(etiquetado[0].value.actorId).toBe("mon-test-20261201-3205-host");
+    }
+
+    // Lo que no es un identificador se descarta en lugar de guardarse crudo.
+    for (const basura of ["admin@roomlink.test", "<script>", "a".repeat(40), 42, null]) {
+      const sucio = parseTestRecords(linea(basura));
+      if (sucio[0]?.kind === "activity") expect(sucio[0].value.actorId).toBeNull();
     }
   });
 
