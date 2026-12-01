@@ -38,7 +38,7 @@ export const monRequestLog = mysqlTable(
     isGood: tinyint("is_good").notNull(),
     source: varchar("source", { length: 16 }).notNull().default("real"),
     /** Explicación en lenguaje simple de lo que ocurrió en la petición. */
-    message: varchar("message", { length: 200 }).default(""),
+    message: varchar("message", { length: 200 }).notNull().default(""),
   },
   (table) => [
     index("idx_mon_request_occurred").on(table.occurredAt),
@@ -244,6 +244,24 @@ export const monIncident = mysqlTable(
   ],
 );
 
+/**
+ * Intervalo con el que el programador lanza cada tarea. Una fila por tarea.
+ * Los límites del SLA no viven aquí: los valida el servicio antes de escribir,
+ * para que un UPDATE manual no deje al programador fuera de rango.
+ */
+export const monScheduleConfig = mysqlTable("mon_schedule_config", {
+  task: varchar("task", { length: 32 }).primaryKey(),
+  intervalMinutes: smallint("interval_minutes", { unsigned: true }).notNull(),
+  enabled: tinyint("enabled").notNull().default(1),
+  lastRunAt: timestamp("last_run_at", { fsp: 6 }),
+  lastStatus: varchar("last_status", { length: 16 }),
+  lastMessage: text("last_message"),
+  // Sin `onUpdateNow()`: con fsp 6, MySQL exige `ON UPDATE CURRENT_TIMESTAMP(6)`
+  // y el generador emite la cláusula sin precisión, que MySQL 8.4 rechaza. El
+  // repositorio pone la marca de tiempo de forma explícita al escribir.
+  updatedAt: timestamp("updated_at", { fsp: 6 }).notNull().defaultNow(),
+});
+
 export const monitorSchema = {
   monRequestLog,
   monError,
@@ -257,4 +275,6 @@ export const monitorSchema = {
   monSloCompliance,
   monCaseEvent,
   monIncident,
+  // Añadida después del plan original: configuración del programador.
+  monScheduleConfig,
 };
