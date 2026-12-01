@@ -82,7 +82,10 @@ export const createRequestLogger = (
               durationMs,
               requestId,
               sliId: sli?.id ?? null,
-              actorId: null,
+              // Quién hizo la operación. Es el id de la sesión, no un nombre ni
+              // un correo: la base de monitoreo sigue sin datos personales, y
+              // con el rol de la misma fila alcanza para leer la bitácora.
+              actorId: auth?.userId ?? null,
               source,
               detail: described.detail,
             },
