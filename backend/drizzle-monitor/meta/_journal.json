@@ -22,6 +22,20 @@
       "when": 1795772534692,
       "tag": "0002_bitacora_explicativa",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1795847315467,
+      "tag": "0003_faulty_marauders",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796101522741,
+      "tag": "0004_bitacora_actor",
+      "breakpoints": true
     }
   ]
 }
