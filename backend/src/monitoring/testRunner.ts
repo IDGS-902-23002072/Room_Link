@@ -66,7 +66,13 @@ export interface TestExecutionOutcome {
     startedAt: string;
     finishedAt: string;
     suite: string;
-    complete: number;
+    /**
+     * Booleano, no 0/1: la ingesta valida `run.complete === true`, y el script
+     * `ingest-vitest.mjs` manda un booleano. Emitir `1` aquí hacía que toda
+     * corrida lanzada desde el panel se guardara como parcial aunque los
+     * conteos llegaran completos.
+     */
+    complete: boolean;
     totalTests: number;
     passedTests: number;
     failedTests: number;
@@ -81,7 +87,27 @@ export interface TestRunExecutor {
   run(suite: string): Promise<TestExecutionOutcome>;
 }
 
-const backendDir = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/**
+ * Raíz del backend: el ancestro más cercano con `package.json`.
+ *
+ * No se puede subir un número fijo de niveles. Con `tsx` este módulo vive en
+ * `backend/src/monitoring/`, pero compilado vive en `backend/dist/src/monitoring/`,
+ * y así `../..` apuntaba a `backend/dist`, que no tiene `package.json`: npm
+ * fallaba y la corrida terminaba con "no entregó un reporte JSON válido". Es
+ * el caso del despliegue, que siempre corre el build.
+ */
+export const findBackendDir = (start: string): string => {
+  let current = start;
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (existsSync(resolve(current, "package.json"))) return current;
+    const parent = resolve(current, "..");
+    if (parent === current) break;
+    current = parent;
+  }
+  return resolve(start, "../..");
+};
+
+const backendDir = findBackendDir(dirname(fileURLToPath(import.meta.url)));
 const repoDir = resolve(backendDir, "..");
 /**
  * En Windows, npm.cmd no se puede lanzar sin shell; se usa node + npm-cli.js.
@@ -266,6 +292,22 @@ export class ProcessTestRunExecutor implements TestRunExecutor {
     startedAt: Date,
     finishedAt: Date,
   ): TestExecutionOutcome {
+    return toExecutionOutcome(report, suite, startedAt, finishedAt);
+  }
+}
+
+/**
+ * Convierte el reporte JSON de Vitest en el formato que espera la ingesta.
+ *
+ * Transformación pura y exportada para poder probarla sin lanzar un proceso:
+ * aquí vive el contrato con `ingestTestRun`, que valida `run.complete === true`.
+ */
+export function toExecutionOutcome(
+  report: Record<string, unknown>,
+  suite: string,
+  startedAt: Date,
+  finishedAt: Date,
+): TestExecutionOutcome {
     const totalTests = asCount(report.numTotalTests);
     const passedTests = asCount(report.numPassedTests);
     const failedTests = asCount(report.numFailedTests);
@@ -309,7 +351,7 @@ export class ProcessTestRunExecutor implements TestRunExecutor {
         startedAt: startedAt.toISOString(),
         finishedAt: finishedAt.toISOString(),
         suite,
-        complete: 1,
+        complete: true,
         totalTests,
         passedTests,
         failedTests,
@@ -318,5 +360,4 @@ export class ProcessTestRunExecutor implements TestRunExecutor {
       results,
       records: [],
     };
-  }
 }
