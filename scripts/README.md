@@ -44,8 +44,25 @@ Si no hay token o el endpoint no responde, el script solo imprime un evento JSON
 termina con éxito: la monitorización nunca rompe una corrida de pruebas.
 
 `.github/workflows/monitoring.yml` programa el sondeo cada 5 minutos (mínimo de
-GitHub Actions). Para cumplir los 60 sondeos por hora de T.1 se recomienda el
-cron de una VM con `* * * * *`, según el bloque superior.
+GitHub Actions) y queda como **respaldo gratuito**. El sondeo principal lo lanza
+ahora el programador del servicio de estado, que sí baja al minuto de T.1 y se
+configura desde `/estado/panel`. Ver
+[observabilidad-estado.md](../docs/observabilidad-estado.md).
+
+Con el monitoreo desplegado aparte, `MONITOR_INGEST_URL` debe apuntar a la VM de
+estado, que es la dueña de `roomlink_monitor`:
+`https://<fqdn-de-la-vm-de-estado>/api/v1/admin/monitoring/ingest`.
+
+## Despliegue del servicio de estado
+
+`deploy-status-release.sh` corre en `vm-roomlink-status` y lo invoca
+`.github/workflows/status-release.yml`. Descomprime aparte, aplica las
+migraciones de `roomlink_monitor`, cambia `current` de golpe y vuelve a
+`previous` si el servicio no queda listo. No toca `/opt/roomlink`.
+
+```bash
+bash -n scripts/deploy-status-release.sh
+```
 
 ## Cierre mensual (F7)
 
