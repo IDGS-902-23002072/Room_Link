@@ -45,6 +45,17 @@ export const safeShortText = (value: unknown, maxLength: number): string | null 
 const asId = (value: unknown): string | null =>
   typeof value === "string" && UUID_HEADER.test(value) ? value : null;
 
+/**
+ * Identificador de actor. Más amplio que `asId` porque en producción es un
+ * UUID pero las suites siembran ids etiquetados (`mon-test-20261201-3205-host`),
+ * y descartarlos dejaba la bitácora de las corridas sin decir quién actuó.
+ *
+ * Sigue siendo estricto: solo letras, dígitos, guion y guion bajo, con el
+ * largo de la columna. Así no entra un correo, una URL ni texto libre.
+ */
+const asActorId = (value: unknown): string | null =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,36}$/.test(value) ? value : null;
+
 const asInt = (value: unknown, min: number, max: number): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
     ? value
@@ -99,7 +110,10 @@ export const sanitizeTestRecord = (raw: unknown): TestMonitorRecord | null => {
         durationMs: asInt(value.durationMs, 0, 3_600_000),
         requestId: asId(value.requestId),
         sliId: asSliId(value.sliId),
-        actorId: null,
+        // Se conserva el actor, validado como UUID igual que el request_id.
+        // Antes se descartaba aquí, así que las operaciones que registraban las
+        // suites llegaban a la bitácora sin decir quién las había hecho.
+        actorId: asActorId(value.actorId),
         source: "test",
         occurredAt: asDate(value.occurredAt) ?? now,
         detail: {},
