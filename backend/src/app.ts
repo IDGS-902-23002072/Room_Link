@@ -143,6 +143,7 @@ import {
   DrizzleMonitoringAdminRepository,
   MonitoringAdminController,
   MonitoringAdminService,
+  createMonitorSessionGuard,
   createMonitoringAdminRoutes,
   type MonitoringAdminRepository,
 } from "./modules/monitoring-admin/index.js";
@@ -456,7 +457,10 @@ export const createApp = (dependencies: AppDependencies = {}): Hono => {
   const monitoringAdminController = new MonitoringAdminController(monitoringAdminService);
   app.route(
     "/api/v1/admin/monitoring",
-    createMonitoringAdminRoutes(monitoringAdminController, authService),
+    createMonitoringAdminRoutes(
+      monitoringAdminController,
+      createMonitorSessionGuard(authService),
+    ),
   );
 
   // Ingesta de monitoreo (F2/F3/F5): token de servicio, sin sesión de usuario.
