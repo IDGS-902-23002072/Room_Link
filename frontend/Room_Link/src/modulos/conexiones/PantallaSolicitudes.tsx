@@ -1,5 +1,5 @@
 import { color } from '@/constants/roomlink';
-import { MarcaRoomLink } from '@/components/MarcaRoomLink';
+import { BarraSuperior } from '@/components/navegacion/BarraSuperior';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -537,7 +537,7 @@ export function PantallaSolicitudes() {
       {/* ENCABEZADO */}
 
       <View style={estilos.encabezado}>
-        <MarcaRoomLink />
+        <BarraSuperior />
         <Text style={[estilos.titulo, { color: colors.text }]}>
           Mis conexiones
         </Text>
