@@ -12,6 +12,7 @@ import {
   ACTION_LABELS,
   PAGE_SIZE,
   describeAction,
+  resultTone,
   formatMoment,
   getActivityLog,
   toCsv,
@@ -182,12 +183,17 @@ export default function ActivityLog() {
                 <li key={rowId}>
                   <Card as="div" className={styles.entry}>
                     <div className={styles.entryHead}>
-                      <Badge tone="accent">{describeAction(item.action)}</Badge>
+                      {item.module ? <Badge tone="neutral">{item.module}</Badge> : null}
+                      <Badge tone={resultTone(item.result)}>
+                        {describeAction(item.action, item.operation)}
+                      </Badge>
                       <time dateTime={item.createdAt}>{formatMoment(item.createdAt)}</time>
                     </div>
+                    {item.message ? <p className={styles.entryMessage}>{item.message}</p> : null}
                     <p className={styles.entryMeta}>
-                      Usuario: <code>{item.userId ?? 'Sistema'}</code>
+                      Quién: <code>{item.userId ?? 'Sistema'}</code>
                       {item.ipAddress ? <> · IP: <code>{item.ipAddress}</code></> : null}
+                      {' · '}Evento: <code>{item.action}</code>
                     </p>
                     {hasMetadata ? (
                       <>
