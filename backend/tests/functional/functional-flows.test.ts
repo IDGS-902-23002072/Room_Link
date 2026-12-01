@@ -2,7 +2,6 @@ import { File } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/app.js";
-import { createMonitorActivityListener } from "../../src/monitoring/activityListener.js";
 import { emitTestRecord } from "../../src/monitoring/testRecordBridge.js";
 import {
   BatchedMonitorWriter,
@@ -92,7 +91,6 @@ describe("Suite funcional · flujos principales con datos aislados", () => {
     },
   };
   const bus = new InProcessEventBus(outbox);
-  bus.subscribe(createMonitorActivityListener(writer, "test"));
   const authFakes = createAuthFakes();
   authFakes.dependencies.eventPublisher = bus;
 
@@ -114,6 +112,7 @@ describe("Suite funcional · flujos principales con datos aislados", () => {
     activityLogRepo: new InMemoryActivityLogRepository(),
     authDependencies: authFakes.dependencies,
     monitorWriter: writer,
+    monitorSource: "test",
     checkDatabase: vi.fn(),
   });
 

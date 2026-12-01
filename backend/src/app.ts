@@ -168,6 +168,8 @@ export interface AppDependencies {
   searchRepo?: ISearchRepository;
   /** Inyectable en pruebas: permite verificar el registro sin base de monitoreo. */
   monitorWriter?: BatchedMonitorWriter;
+  /** Fuente de los eventos de dominio encolados por esta app. Por defecto "real". */
+  monitorSource?: "real" | "test" | "synthetic";
   monitorIngestToken?: string;
   /** Inyectable en pruebas: el panel solo lee `roomlink_monitor`. */
   monitoringAdminRepo?: MonitoringAdminRepository;
@@ -241,7 +243,9 @@ export const createApp = (dependencies: AppDependencies = {}): Hono => {
 
   // Bitácora descriptiva (F1): solo encola; el bus ya tolera listeners lentos.
   if (resolvedBus instanceof InProcessEventBus) {
-    resolvedBus.subscribe(createMonitorActivityListener(monitorWriter));
+    resolvedBus.subscribe(
+      createMonitorActivityListener(monitorWriter, dependencies.monitorSource ?? "real"),
+    );
   }
 
   // Sanctions service construido primero para poder exponerlo como SessionGuard a auth.
