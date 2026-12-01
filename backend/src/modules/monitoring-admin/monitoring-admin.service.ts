@@ -90,6 +90,8 @@ export interface LogbookResponse {
     requestId: string | null;
     sliId: string | null;
     excluded: boolean;
+    actorId: string | null;
+    actorRole: string | null;
   }>;
   nextCursor: string | null;
 }
@@ -322,6 +324,11 @@ export class MonitoringAdminService {
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
       throw new AppError("limit debe estar entre 1 y 50.", 400, "LIMIT_INVALID");
     }
+    // `requestId` traza una sola operación: devuelve sus pasos en orden.
+    const traza = query.requestId?.trim() || undefined;
+    if (traza && !/^[0-9a-f-]{8,64}$/i.test(traza)) {
+      throw new AppError("Identificador de solicitud inválido.", 400, "REQUEST_ID_INVALID");
+    }
     const rows = await this.read(() =>
       this.repository.getLogbook({
         from,
@@ -333,6 +340,7 @@ export class MonitoringAdminService {
         includeExcluded: query.includeExcluded === "true" || query.includeExcluded === "1",
         onlyOperations:
           query.scope === "operations" && (!query.type || query.type === "business"),
+        requestId: traza,
         cursor: query.cursor,
         limit: limit + 1,
       }),
@@ -352,6 +360,8 @@ export class MonitoringAdminService {
       requestId: row.requestId,
       sliId: row.sliId,
       excluded: row.excluded === 1,
+      actorId: row.actorId,
+      actorRole: row.actorRole,
     }));
     const last = items.at(-1);
     return {
