@@ -17,6 +17,13 @@ export const monitorPool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 2,
   timezone: "Z",
+  // Al desplegar el monitoreo en otra VM, este pool cruza la red: se exige
+  // TLS con MONITOR_DB_SSL=true. El certificado de MySQL es autofirmado, así
+  // que se cifra sin verificar la cadena; el acceso lo restringe además el NSG
+  // a la IP de producción.
+  ...(process.env.MONITOR_DB_SSL === "true"
+    ? { ssl: { minVersion: "TLSv1.2", rejectUnauthorized: false } }
+    : {}),
 });
 
 export const monitorDb = drizzle(monitorPool, { schema, mode: "default" });
