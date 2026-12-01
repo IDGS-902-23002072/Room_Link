@@ -46,7 +46,7 @@ function outcome(suite: string): TestExecutionOutcome {
       startedAt: "2026-11-27T10:00:00.000Z",
       finishedAt: "2026-11-27T10:00:05.000Z",
       suite,
-      complete: 1,
+      complete: true,
       totalTests: 2,
       passedTests: 1,
       failedTests: 1,
@@ -164,6 +164,24 @@ describe("F6 · ejecución de pruebas desde el panel", () => {
       .map((record) => record.kind)
       .filter((kind) => kind === "testRun" || kind === "testResult");
     expect(kinds).toEqual(["testRun", "testResult", "testResult"]);
+  });
+
+  it("la corrida lanzada desde el panel queda marcada como completa", async () => {
+    // Regresión: el ejecutor emitía `complete: 1` y la ingesta valida
+    // `run.complete === true`, así que `1 === true` daba falso y toda corrida
+    // manual se guardaba como parcial aunque los conteos llegaran enteros.
+    const { app, writer, sink } = setup({ run: async () => outcome("backend:unit") });
+    const token = await tokenFor(app, "admin@roomlink.test");
+    await post(app, token, JSON.stringify({ suite: "backend:unit" }));
+
+    await writer.close();
+    const run = sink.records.find((record) => record.kind === "testRun");
+    expect(run).toBeDefined();
+    if (run?.kind === "testRun") {
+      expect(run.value.complete).toBe(1);
+      expect(run.value.totalTests).toBe(2);
+      expect(run.value.message).toContain("completa");
+    }
   });
 
   it("guarda la explicación y los datos seguros en el registro de cada prueba", async () => {
