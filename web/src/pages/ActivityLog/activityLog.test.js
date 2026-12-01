@@ -46,7 +46,7 @@ test('el CSV escapa comillas y neutraliza fórmulas', () => {
     { createdAt: '2026-11-24T00:00:00.000Z', action: 'X', userId: '=cmd', ipAddress: null, metadata: { a: '"q"' } },
   ])
   const [header, row] = csv.split('\r\n')
-  assert.equal(header.startsWith('"Fecha","Evento"'), true)
+  assert.equal(header.startsWith('"Fecha","Módulo","Operación"'), true)
   assert.ok(row.includes(`"'=cmd"`))
   assert.ok(row.includes('""a"":""\\""q\\'))
 })
