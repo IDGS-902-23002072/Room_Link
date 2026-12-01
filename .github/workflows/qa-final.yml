@@ -37,6 +37,11 @@ jobs:
       DB_USER: roomlink_app
       DB_PASSWORD: roomlink_school
       DB_NAME: roomlink
+      MONITOR_DB_HOST: 127.0.0.1
+      MONITOR_DB_PORT: 3306
+      MONITOR_DB_USER: roomlink_monitor
+      MONITOR_DB_PASSWORD: roomlink_monitor_school
+      MONITOR_DB_NAME: roomlink_monitor
       SMTP_URL: smtp://127.0.0.1:1025
       SMTP_FROM: RoomLink QA <qa@roomlink.test>
       PUBLIC_WEB_ORIGIN: http://localhost:3000
@@ -60,6 +65,8 @@ jobs:
         run: |
           docker exec -e MYSQL_PWD "${{ job.services.mysql.id }}" mysql -uroot -e 'SET GLOBAL log_bin_trust_function_creators = 1'
           npm --prefix backend run db:migrate
+          docker exec -i -e MYSQL_PWD "${{ job.services.mysql.id }}" mysql -uroot < infra/mysql/init-monitor.sql
+          npm --prefix backend run db:monitor:migrate
       - name: Compilar y servir web y API
         run: |
           npm --prefix backend run build
