@@ -11,10 +11,30 @@ export const ACTION_LABELS = {
   ListingModeratedEvent: 'Moderación de anuncio',
   SanctionIssuedEvent: 'Sanción emitida',
   MessageSentEvent: 'Mensaje enviado',
+  LoginSucceededEvent: 'Inicio de sesión',
+  LoginFailedEvent: 'Inicio de sesión fallido',
 }
 
-export function describeAction(action) {
+/**
+ * Qué se hizo, en palabras. El servidor ya manda `operation` descrita con el
+ * mismo diccionario que usa el monitoreo; este mapa queda solo como respaldo
+ * para respuestas viejas. Antes faltaban aquí los eventos de sesión, así que
+ * la pantalla mostraba "LoginSucceededEvent" tal cual.
+ */
+export function describeAction(action, operation) {
+  if (typeof operation === 'string' && operation.trim()) return operation
   return ACTION_LABELS[action] ?? action
+}
+
+const RESULT_TONES = {
+  success: 'success',
+  rejected: 'warning',
+  failed: 'danger',
+}
+
+/** Tono del resultado para que el estado no dependa solo del texto. */
+export function resultTone(result) {
+  return RESULT_TONES[result] ?? 'neutral'
 }
 
 /** "YYYY-MM-DD" local -> ISO de inicio o fin de ese día; null si no es válida. */
@@ -65,14 +85,24 @@ function csvCell(value) {
 }
 
 /** CSV de los registros mostrados (fecha, evento, usuario, IP y detalle). */
+/**
+ * El CSV lleva las mismas columnas que la pantalla: qué se hizo, en qué módulo,
+ * quién y cómo terminó. `Evento` conserva el tipo técnico para poder rastrear
+ * la fila hasta el registro original.
+ */
 export function toCsv(items) {
-  const rows = [['Fecha', 'Evento', 'Acción', 'Usuario', 'IP', 'Detalle']]
+  const rows = [
+    ['Fecha', 'Módulo', 'Operación', 'Resultado', 'Mensaje', 'Quién', 'Evento', 'IP', 'Detalle'],
+  ]
   for (const item of items) {
     rows.push([
       item.createdAt,
-      describeAction(item.action),
-      item.action,
+      item.module ?? '',
+      describeAction(item.action, item.operation),
+      item.result ?? '',
+      item.message ?? '',
       item.userId ?? '',
+      item.action,
       item.ipAddress ?? '',
       JSON.stringify(item.metadata ?? {}),
     ])
