@@ -24,7 +24,7 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MarcaRoomLink } from '@/components/MarcaRoomLink';
+import { BarraSuperior } from '@/components/navegacion/BarraSuperior';
 
 import TarjetaPublicacion, {
   type Publicacion,
@@ -390,7 +390,7 @@ export default function PantallaAnunciosPrincipal({
       {/* ENCABEZADO */}
 
       <View style={styles.encabezado}>
-        <MarcaRoomLink />
+        <BarraSuperior />
 
         <Text accessibilityRole="header" style={styles.titulo}>
           Mis publicaciones
