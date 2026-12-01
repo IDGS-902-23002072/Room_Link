@@ -12,6 +12,8 @@ import Notifications from '../features/Notifications.jsx'
 import Messages from '../features/messaging/Messages.jsx'
 import Moderation, { ModerationListing, ReportDirectory, ReportListing } from '../features/moderation/Moderation.jsx'
 import Monitoring from '../pages/Monitoring/Monitoring.jsx'
+import StatusAdmin from '../pages/Status/StatusAdmin.jsx'
+import StatusBoard from '../pages/Status/StatusBoard.jsx'
 import Questionnaire from '../features/compatibility/Questionnaire.jsx'
 import Recommendations from '../features/compatibility/Recommendations.jsx'
 import RoomDetail from '../features/rooms/RoomDetail.jsx'
@@ -94,6 +96,10 @@ export default function AppRoutes() {
   return (
     <Fragment>
       <Routes>
+        {/* Página de estado: pública y fuera del layout protegido, para que
+            siga accesible cuando el inicio de sesión no responda. */}
+        <Route element={<StatusBoard />} path="/estado" />
+        <Route element={<StatusAdmin />} path="/estado/panel" />
         <Route element={<AccessRoute mode="login" />} path="/login" />
         <Route element={<AccessRoute mode="register" />} path="/registro" />
         <Route element={<AccessRoute mode="forgot" />} path="/recuperar" />
