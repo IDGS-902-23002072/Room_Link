@@ -9,14 +9,14 @@ export function MarcaRoomLink() {
       <View style={styles.sello}>
         <Image source={require('@/assets/images/roomlink-symbol.svg')} contentFit="contain" style={styles.icono} />
       </View>
-      <Text style={styles.nombre}>RoomLink</Text>
+      <Text numberOfLines={1} style={styles.nombre}>RoomLink</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1, minWidth: 0 },
   sello: { paddingVertical: 6 },
   icono: { width: 34, height: 30 },
-  nombre: { color: color.tinta, fontSize: 20, fontWeight: '600', letterSpacing: -0.6 },
+  nombre: { flexShrink: 1, color: color.tinta, fontSize: 20, fontWeight: '600', letterSpacing: -0.6 },
 });
