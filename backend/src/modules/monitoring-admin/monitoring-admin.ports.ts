@@ -73,6 +73,8 @@ export interface LogbookFilters {
   includeExcluded?: boolean | undefined;
   /** Vista de negocio: sin resúmenes de prueba, peticiones del panel ni datos de demo. */
   onlyOperations?: boolean | undefined;
+  /** Traza una sola operación: todas las filas que comparten este request_id. */
+  requestId?: string | undefined;
   cursor?: string | undefined;
   limit: number;
 }
@@ -91,6 +93,10 @@ export interface LogbookRow {
   requestId: string | null;
   sliId: string | null;
   excluded: number;
+  /** Quién ejecutó la operación: id de sesión, nunca nombre ni correo. */
+  actorId: string | null;
+  /** Rol con el que actuó, o la suite cuando la fila es de una prueba. */
+  actorRole: string | null;
 }
 
 export interface ExportRequestRow {
