@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Button from '../../components/Button/Button.jsx'
 import Field from '../../components/Field/Field.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 import LogbookTab from './LogbookTab.jsx'
-import SlisTab from './SlisTab.jsx'
+import ScheduleTab from './ScheduleTab.jsx'
 import SummaryTab from './SummaryTab.jsx'
 import TestsTab from './TestsTab.jsx'
 import { currentMonth } from './monitoring.js'
@@ -12,15 +13,32 @@ import styles from './Monitoring.module.css'
 
 const TABS = [
   ['summary', 'Resumen'],
-  ['slis', 'Indicadores'],
   ['tests', 'Pruebas'],
   ['logbook', 'Bitácora'],
+  ['schedule', 'Programación'],
 ]
 
-export default function Monitoring() {
+/**
+ * `tokenOverride` lo usa el despliegue de estado, donde no hay sesión de
+ * `roomlink` y el panel se abre con el token de monitoreo.
+ */
+const TAB_IDS = TABS.map(([id]) => id)
+
+export default function Monitoring({ tokenOverride }) {
   const { session } = useAuth()
   const [month, setMonth] = useState(currentMonth)
-  const [tab, setTab] = useState('summary')
+  // La pestaña vive en la URL para poder enlazar o guardar una vista concreta
+  // (?tab=logbook, ?tab=tests). Un valor desconocido cae en el resumen.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const pedida = searchParams.get('tab')
+  const tab = TAB_IDS.includes(pedida) ? pedida : 'summary'
+
+  function setTab(id) {
+    const siguiente = new URLSearchParams(searchParams)
+    siguiente.set('tab', id)
+    setSearchParams(siguiente, { replace: true })
+  }
+
   const [reload, setReload] = useState(0)
   const tabRefs = useRef([])
 
@@ -36,7 +54,7 @@ export default function Monitoring() {
     tabRefs.current[next]?.focus()
   }
 
-  const token = session?.token ?? ''
+  const token = tokenOverride ?? session?.token ?? ''
 
   return (
     <section className={styles.page}>
@@ -56,7 +74,7 @@ export default function Monitoring() {
             </Button>
           </>
         }
-        description="Disponibilidad, indicadores SLI/SLO, pruebas y bitácora. Solo lectura, sin datos personales."
+        description="Exporte mensual, pruebas automáticas, bitácora y programación. El estado por módulo está en la página pública."
         eyebrow="ROOMLINK · ADMINISTRACIÓN"
         title="Monitoreo"
       />
@@ -88,9 +106,9 @@ export default function Monitoring() {
         role="tabpanel"
       >
         {tab === 'summary' ? <SummaryTab key={`${month}-${reload}`} month={month} token={token} /> : null}
-        {tab === 'slis' ? <SlisTab key={`${month}-${reload}`} month={month} token={token} /> : null}
         {tab === 'tests' ? <TestsTab key={reload} token={token} /> : null}
         {tab === 'logbook' ? <LogbookTab key={`${month}-${reload}`} month={month} token={token} /> : null}
+        {tab === 'schedule' ? <ScheduleTab key={reload} token={token} /> : null}
       </div>
     </section>
   )
