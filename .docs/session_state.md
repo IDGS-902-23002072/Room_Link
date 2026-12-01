@@ -72,8 +72,91 @@
 - **Revisión visual en dispositivo/emulador** del frontend sigue abierta.
 - **Vulnerabilidades npm aceptadas**: sin fix limpio todavía (ver notas previas).
 - **QA formal**: ninguna issue de Kanban se marca cerrada hasta que QA verifique en build de preview (regla del DoD).
+- **Etiquetas `[SLI x.y]` en las suites programadas**: de las 34 pruebas de
+  `funcional`, `disponibilidad` y `monitor`, solo 11 llevan etiqueta de SLI. Las
+  otras 23 caen en `sin-sli` y no alimentan ninguna fila del tablero, así que
+  hoy solo se iluminan M1, M3, M7, M9 y plataforma. En producción el resto de
+  las filas se llena con el tráfico real (F1); para la demostración conviene
+  etiquetar más pruebas.
+- ~~Repuntar el monitoreo de producción~~ **hecho el 2026-12-01**: se desplegó
+  el build actual a producción y su bitácora ya escribe en la base de la VM de
+  estado. Verificado: 11 peticiones `source=real` con módulo y operación
+  legible, y los `monitor_write_failed` constantes se detuvieron.
+- **Secretos del repositorio para `status-release.yml`**: faltan `STATUS_VM_HOST`
+  (variable) y `STATUS_VM_USER`, `STATUS_VM_SSH_KEY`, `STATUS_VM_KNOWN_HOSTS`
+  (secretos). Hasta entonces el despliegue de la VM de estado es manual.
+- **Gasto nuevo**: ~13 USD/mes mientras `vm-roomlink-status` siga encendida.
+  Detenerla y desasignarla al terminar la presentación la baja a ~6 USD/mes.
 
 ## [QUÉ SE HIZO HOY (Today's Diff)]
+
+### 2026-12-01 · Bitácora legible y despliegue a producción
+
+- **Bitácora de la aplicación** (`/admin/bitacora`): `ActivityLogView` ahora
+  describe cada fila con `describeDomainEvent`, el mismo diccionario del
+  monitoreo. La respuesta trae `operation`, `module`, `message` y `result`; se
+  conserva `action` con el tipo de evento para rastrearlo. El frontend tenía un
+  diccionario duplicado al que le faltaban los eventos de sesión, que son los
+  más frecuentes: por eso mostraba `LoginSucceededEvent`.
+- **Trazabilidad de la bitácora de monitoreo**: se pobló `actor_id` (estaba fijo
+  en null), se expuso en la vista con `actor_role` (migración `0004`), se
+  describieron las rutas de 8 módulos que caían a texto genérico, y la columna
+  Solicitud abre la traza de una operación en orden.
+- **Despliegue a producción**: build actual publicado. Con eso entró el soporte
+  `MONITOR_DB_SSL`, el fix de la raíz del backend (el botón "ejecutar suite"
+  fallaba en todo despliegue) y el `.notNull()` de `mon_request_log.message`.
+- **Nota de entorno**: `scripts/deploy-azure-release.sh` está con finales CRLF
+  en el repo; al enviarlo por `ssh 'bash -s'` hay que pasarlo por
+  `tr -d ''` o bash aborta en `set -euo pipefail`.
+
+### 2026-11-28 · Monitoreo desplegado aparte, con programador y página de estado
+
+Sobre el monitoreo que Omar integró en el PR #251 (base `roomlink_monitor`,
+ingesta, SLI/SLO, bitácora y panel), se agregó lo que faltaba para que viva
+**fuera de la VM de la aplicación** y lance las pruebas solo:
+
+- **Guard por token** (`monitoring-admin.guard.ts`): el mapa de rutas del panel
+  ahora recibe el guard inyectado. La app lo monta con sesión de admin; el
+  servicio de estado con `MONITOR_ADMIN_TOKEN`, sin consultar `roomlink`. Era el
+  bloqueo central: el panel autenticaba contra la base que puede estar caída.
+- **Servicio de estado** (`status-app.ts`, `status-server.ts`, puerto 3100):
+  monta la vista pública, el panel por token y la ingesta. No abre pool contra
+  `roomlink`.
+- **Módulo `monitoring-status`** (puertos, repositorio, servicio, controlador y
+  rutas), separado del de Omar para no engordar su interfaz ni sus fakes.
+- **Programador** (`monitoring/scheduler.ts`): sondea producción y corre las
+  suites `funcional`, `disponibilidad` y `monitor` en el intervalo configurado.
+  Tabla nueva `mon_schedule_config` (migración `0003`).
+- **Límites del SLA** (`monitoring/schedule.ts`): disponibilidad 1–60 min
+  (mínimo por la fuente F2 y T.1), funcionalidad 5–60 min. Validados en el
+  servicio, no solo en la interfaz.
+- **Tablero por módulo y día** (`monitoring/statusBoard.ts`) y página pública
+  `/estado`, estilo página de estado, con las 16 filas (M1–M15 + plataforma).
+  Panel por token en `/estado/panel` y pestaña **Programación**.
+- **Infraestructura**: `infra/terraform/status/` (RG, VM B2pts_v2, MySQL, Caddy,
+  NSG que abre 3306 solo a la IP de producción), `scripts/deploy-status-release.sh`
+  y `.github/workflows/status-release.yml`.
+- **`MONITOR_DB_SSL`** en el pool de monitoreo: ahora cruza la red entre VMs.
+
+**Desplegado y en línea el 2026-11-28**: `vm-roomlink-status` creada con
+Terraform (9 recursos en `rg-roomlink-status`, nada tocado de producción),
+servicio publicado por SSH con HTTPS de Let's Encrypt, y el programador ya
+corriendo: sondeo a producción en 124 ms y suites `funcional 8/8 ·
+disponibilidad 5/5 · monitor 21/21` cada 5 minutos.
+Página: <https://roomlink-status-o8o8pn.canadacentral.cloudapp.azure.com/estado>.
+Los secretos quedaron en `infra/terraform/status/terraform.tfvars`, ignorado por
+git, y la clave SSH en `~/.ssh/roomlink_status`.
+
+Dos defectos preexistentes corregidos en el camino:
+
+- `testRunner.ts` calculaba la raíz del backend subiendo dos niveles fijos. En
+  el build eso apunta a `backend/dist`, que no tiene `package.json`, así que
+  **ejecutar una suite desde el panel fallaba en cualquier despliegue**
+  ("no entregó un reporte JSON válido"). Ahora busca el ancestro con
+  `package.json`. Cubierto por `monitoring-backend-dir.unit.test.ts`.
+- `schema.ts` declaraba `mon_request_log.message` sin `.notNull()`, en contra de
+  lo que tiene la base; la siguiente migración generada habría quitado la
+  restricción. Corregido en la declaración.
 
 ### 2026-11-21 · Despliegue en Azure
 - Producción en línea: API + sitio web `web/` (Vite) en https://roomlink-prod-xdg80v.canadacentral.cloudapp.azure.com; la app Expo ya no se publica como web.
