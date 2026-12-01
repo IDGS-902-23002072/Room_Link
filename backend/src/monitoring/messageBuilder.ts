@@ -302,6 +302,214 @@ const REQUEST_OPERATIONS: Record<string, RequestOperation> = {
     verb: "consultar mis postulaciones",
     success: "Se consultaron las postulaciones enviadas por el usuario.",
   },
+
+  // --- Mensajería (M10) ---
+  "POST /api/v1/messages/rooms": {
+    module: "mensajería",
+    action: "Apertura de sala de chat",
+    verb: "abrir la sala de chat",
+    success:
+      "Se abrió una sala de chat entre dos personas. El sistema comprobó que tuvieran una conexión o una postulación aceptada.",
+  },
+  "POST /api/v1/messages/rooms/:id/messages": {
+    module: "mensajería",
+    action: "Envío de mensaje",
+    verb: "enviar el mensaje",
+    success: "Se envió un mensaje en la sala. Quedó registrado y se avisó al destinatario.",
+  },
+  "GET /api/v1/messages/rooms/:id/messages": {
+    module: "mensajería",
+    action: "Historial de la sala",
+    verb: "consultar el historial",
+    success: "Se consultó el historial de mensajes de la sala.",
+  },
+  "GET /api/v1/messages": {
+    module: "mensajería",
+    action: "Bandeja de mensajes",
+    verb: "abrir la bandeja",
+    success: "Se consultó la bandeja de conversaciones de la persona.",
+  },
+  "PATCH /api/v1/messages/rooms/:id/read": {
+    module: "mensajería",
+    action: "Marcado de leído",
+    verb: "marcar los mensajes como leídos",
+    success: "Se marcaron como leídos los mensajes recibidos en la sala.",
+  },
+
+  // --- Conexiones (M11) ---
+  "GET /api/v1/connections": {
+    module: "conexiones",
+    action: "Consulta de solicitudes",
+    verb: "consultar las solicitudes de conexión",
+    success: "Se consultaron las solicitudes de conexión enviadas y recibidas.",
+  },
+  "PATCH /api/v1/connections/:id": {
+    module: "conexiones",
+    action: "Respuesta a solicitud de conexión",
+    verb: "responder la solicitud de conexión",
+    success:
+      "Se respondió una solicitud de conexión. La decisión quedó registrada y, si fue aceptada, habilitó el chat.",
+  },
+  "DELETE /api/v1/connections/:id": {
+    module: "conexiones",
+    action: "Cancelación de solicitud",
+    verb: "cancelar la solicitud de conexión",
+    success: "Quien envió la solicitud la canceló antes de recibir respuesta.",
+  },
+
+  // --- Acuerdos de convivencia (M12) ---
+  "POST /api/v1/agreements": {
+    module: "acuerdos",
+    action: "Creación de acuerdo",
+    verb: "crear el acuerdo de convivencia",
+    success:
+      "Se creó un acuerdo de convivencia con las reglas y los costos vigentes. El contenido quedó fijado en esa versión.",
+  },
+  "POST /api/v1/agreements/:id/accept": {
+    module: "acuerdos",
+    action: "Firma de acuerdo",
+    verb: "firmar el acuerdo",
+    success: "Una de las partes firmó el acuerdo. La firma quedó registrada con su fecha.",
+  },
+  "POST /api/v1/agreements/:id/versions": {
+    module: "acuerdos",
+    action: "Nueva versión del acuerdo",
+    verb: "crear una versión nueva del acuerdo",
+    success: "Se creó una versión nueva del acuerdo; la anterior se conserva como historial.",
+  },
+  "GET /api/v1/agreements/by-user/:id": {
+    module: "acuerdos",
+    action: "Acuerdos de la persona",
+    verb: "consultar los acuerdos",
+    success: "Se consultaron los acuerdos en los que participa la persona.",
+  },
+
+  // --- Moderación y sanciones (M13) ---
+  "POST /api/v1/moderation/reports/listings/:id": {
+    module: "moderación",
+    action: "Denuncia de anuncio",
+    verb: "denunciar el anuncio",
+    success: "Se denunció un anuncio. Quedó en la cola de revisión de los administradores.",
+  },
+  "POST /api/v1/moderation/reports/users/:id": {
+    module: "moderación",
+    action: "Denuncia de usuario",
+    verb: "denunciar al usuario",
+    success: "Se denunció a un usuario. La denuncia quedó pendiente de revisión.",
+  },
+  "POST /api/v1/moderation/reports/messages/:id": {
+    module: "moderación",
+    action: "Denuncia de mensaje",
+    verb: "denunciar el mensaje",
+    success: "Se denunció un mensaje de una sala en la que participa quien denuncia.",
+  },
+  "GET /api/v1/moderation/admin/reports": {
+    module: "moderación",
+    action: "Cola de denuncias",
+    verb: "consultar las denuncias",
+    success: "Un administrador consultó la cola de denuncias pendientes.",
+  },
+  "PATCH /api/v1/moderation/admin/reports/:id": {
+    module: "moderación",
+    action: "Resolución de denuncia",
+    verb: "resolver la denuncia",
+    success: "Un administrador resolvió una denuncia y la decisión quedó registrada.",
+  },
+  "PATCH /api/v1/moderation/admin/queue/:id": {
+    module: "moderación",
+    action: "Revisión de anuncio",
+    verb: "revisar el anuncio",
+    success:
+      "Un administrador revisó un anuncio y decidió aprobarlo, rechazarlo o retirarlo. Se avisó al anfitrión.",
+  },
+  "POST /api/v1/sanctions": {
+    module: "moderación",
+    action: "Emisión de sanción",
+    verb: "emitir la sanción",
+    success:
+      "Un administrador emitió una sanción. Si bloquea la sesión, la persona deja de poder entrar hasta que caduque.",
+  },
+  "DELETE /api/v1/sanctions/:id": {
+    module: "moderación",
+    action: "Revocación de sanción",
+    verb: "revocar la sanción",
+    success: "Un administrador revocó una sanción vigente.",
+  },
+
+  // --- Notificaciones (M14) ---
+  "GET /api/v1/notifications": {
+    module: "notificaciones",
+    action: "Centro de notificaciones",
+    verb: "consultar las notificaciones",
+    success: "Se consultaron las notificaciones de la persona y su conteo sin leer.",
+  },
+  "PATCH /api/v1/notifications/:id/read": {
+    module: "notificaciones",
+    action: "Notificación leída",
+    verb: "marcar la notificación como leída",
+    success: "Se marcó una notificación como leída.",
+  },
+  "POST /api/v1/notifications/mark-all-read": {
+    module: "notificaciones",
+    action: "Todas las notificaciones leídas",
+    verb: "marcar todas como leídas",
+    success: "Se marcaron como leídas todas las notificaciones pendientes.",
+  },
+  "PUT /api/v1/notifications/preferences": {
+    module: "notificaciones",
+    action: "Preferencias de aviso",
+    verb: "guardar las preferencias de aviso",
+    success:
+      "Se guardaron las preferencias de notificación por tipo, en la aplicación y por correo.",
+  },
+
+  // --- Búsqueda (M5) ---
+  "GET /api/v1/search/profiles": {
+    module: "búsqueda",
+    action: "Búsqueda de roomies",
+    verb: "buscar perfiles",
+    success: "Se buscaron perfiles de roomies con los filtros indicados.",
+  },
+  "GET /api/v1/search/listings": {
+    module: "búsqueda",
+    action: "Búsqueda de habitaciones",
+    verb: "buscar habitaciones",
+    success: "Se buscaron habitaciones publicadas con los filtros indicados.",
+  },
+  "GET /api/v1/search/count": {
+    module: "búsqueda",
+    action: "Conteo de resultados",
+    verb: "contar los resultados",
+    success: "Se contaron los resultados que arrojan los filtros aplicados.",
+  },
+
+  // --- Geolocalización (M6) ---
+  "GET /api/v1/geolocation/search": {
+    module: "geolocalización",
+    action: "Búsqueda de dirección",
+    verb: "ubicar la dirección",
+    success: "Se ubicó una dirección en el mapa a partir del texto escrito.",
+  },
+  "GET /api/v1/geolocation/rooms/:id/nearby": {
+    module: "geolocalización",
+    action: "Lugares cercanos",
+    verb: "consultar los lugares cercanos",
+    success: "Se consultaron los lugares cercanos a una habitación.",
+  },
+
+  // --- Administración (M15) ---
+  "GET /api/v1/admin/analytics": {
+    module: "métricas",
+    action: "Tablero de métricas",
+    verb: "consultar el tablero de métricas",
+    success: "Un administrador consultó el tablero de métricas del periodo.",
+  },
+  "GET /api/v1/admin/activity-log": {
+    module: "métricas",
+    action: "Bitácora de actividad",
+    verb: "consultar la bitácora de actividad",
+    success: "Un administrador consultó la bitácora de actividad de la aplicación.",
+  },
 };
 
 const normalizedRoute = (route: string): string =>
