@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MarcaRoomLink } from '@/components/MarcaRoomLink';
+import { BarraSuperior } from '@/components/navegacion/BarraSuperior';
 import { cerrarSesion } from '@/auth/api-auth';
 import { useSesion } from '@/auth/SesionContext';
 
@@ -252,7 +252,7 @@ export function PantallaPerfil() {
         contentContainerStyle={[styles.contenido, { width: anchoContenido }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        <MarcaRoomLink />
+        <BarraSuperior />
 
         <View style={styles.encabezado}>
           <View style={styles.avatar}>
