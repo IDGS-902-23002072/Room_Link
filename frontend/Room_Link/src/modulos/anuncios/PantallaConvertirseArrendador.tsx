@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MarcaRoomLink } from '@/components/MarcaRoomLink';
+import { BarraSuperior } from '@/components/navegacion/BarraSuperior';
 import { convertirseEnArrendador } from '@/auth/api-auth';
 import { obtenerPerfil, type PerfilPublico } from '@/modulos/perfil/api';
 
@@ -97,7 +97,7 @@ export default function PantallaConvertirseArrendador() {
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <MarcaRoomLink />
+        <BarraSuperior />
         <Text accessibilityRole="header" style={styles.titulo}>Conviértete en arrendador</Text>
         <Text style={styles.subtitulo}>
           Para publicar habitaciones necesitamos verificar quién eres. Es un paso
