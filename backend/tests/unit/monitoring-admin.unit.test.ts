@@ -295,6 +295,8 @@ describe("F6 · panel de monitoreo para administradores", () => {
       requestId,
       sliId: "1.3",
       excluded: 0,
+      actorId: null,
+      actorRole: "seeker",
     }));
     const { app, writer } = setup(repo);
     const token = await tokenFor(app, "admin@roomlink.test");
@@ -330,6 +332,8 @@ describe("F6 · panel de monitoreo para administradores", () => {
       occurredAtLocal: new Date(base - 6 * 3_600_000),
       type: "business",
       module: "M7",
+      actorId: null,
+      actorRole: null,
       operation: "Publicación de anuncio",
       statusLabel: "éxito",
       durationMs: 120,
