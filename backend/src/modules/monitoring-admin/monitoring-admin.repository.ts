@@ -135,6 +135,10 @@ export class DrizzleMonitoringAdminRepository implements MonitoringAdminReposito
         "operation NOT LIKE '%/api/v1/admin/monitoring/%'",
       );
     }
+    if (filters.requestId) {
+      clauses.push("request_id = ?");
+      params.push(filters.requestId);
+    }
     if (filters.inSliOnly) clauses.push("sli_id IS NOT NULL");
     if (!filters.includeExcluded) clauses.push("excluded = 0");
     if (filters.cursor) {
@@ -147,13 +151,19 @@ export class DrizzleMonitoringAdminRepository implements MonitoringAdminReposito
       }
     }
     params.push(filters.limit);
+    // Al trazar una operación se lee de principio a fin; el listado general
+    // sigue mostrando lo más reciente primero.
+    const orden = filters.requestId
+      ? "occurred_at ASC, CAST(id AS CHAR) ASC"
+      : "occurred_at DESC, CAST(id AS CHAR) DESC";
     return this.rows<LogbookRow>(
       `SELECT CAST(id AS CHAR) AS id, occurred_at AS occurredAt,
               occurred_at_local AS occurredAtLocal, type, module, operation,
               status_label AS statusLabel, duration_ms AS durationMs, message,
-              source, request_id AS requestId, sli_id AS sliId, excluded
+              source, request_id AS requestId, sli_id AS sliId, excluded,
+              actor_id AS actorId, actor_role AS actorRole
          FROM mon_v_logbook WHERE ${clauses.join(" AND ")}
-        ORDER BY occurred_at DESC, CAST(id AS CHAR) DESC LIMIT ?`,
+        ORDER BY ${orden} LIMIT ?`,
       params,
     );
   };
