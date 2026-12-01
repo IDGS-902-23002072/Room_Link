@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
 import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSesion } from '@/auth/SesionContext';
 import { CargandoHabitaciones } from '@/components/CargandoHabitaciones';
-import { MarcaRoomLink } from '@/components/MarcaRoomLink';
+import { BarraSuperior } from '@/components/navegacion/BarraSuperior';
 import { color } from '@/constants/roomlink';
 
 import { obtenerPerfilAfinidad, obtenerTestCompatibilidad } from '../compatibilidad/api';
@@ -212,17 +212,7 @@ export function PantallaExploracion() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.area}>
       <ScrollView ref={scroll} stickyHeaderIndices={[0]} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-        <View style={styles.barra}>
-          <MarcaRoomLink />
-          <Link href="/notificaciones" asChild>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Centro de notificaciones"
-              style={({ pressed }) => [styles.campana, pressed && styles.presionado]}>
-              <Image source={require('@/assets/images/tabIcons/bell.png')} style={styles.icono} />
-            </Pressable>
-          </Link>
-        </View>
+        <BarraSuperior />
         {detalle ? (
           <>
             <Accion texto="‹  Explorar habitaciones" alPulsar={cerrarDetalle} />
@@ -315,13 +305,6 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 520, alignSelf: 'center',
     paddingHorizontal: 20, paddingTop: 0, paddingBottom: 110, gap: 20,
   },
-  barra: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: color.blanco, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.borde },
-  campana: {
-    width: 46, height: 46, alignItems: 'center', justifyContent: 'center',
-    borderColor: color.borde, borderWidth: 1, borderRadius: 24, backgroundColor: color.blanco,
-  },
-  icono: { width: 23, height: 23 },
-  presionado: { opacity: 0.7 },
   hero: { backgroundColor: color.superficie, borderRadius: 8, overflow: 'hidden', marginHorizontal: -20 },
   heroImagen: { width: '100%', height: 280 },
   heroTexto: { paddingHorizontal: 24, paddingVertical: 28, gap: 12 },
