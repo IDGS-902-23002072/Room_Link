@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MarcaRoomLink } from '@/components/MarcaRoomLink';
+import { BarraSuperior } from '@/components/navegacion/BarraSuperior';
 import { useSesion } from '@/auth/SesionContext';
 
 import {
@@ -273,7 +274,7 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
           contentContainerStyle={[styles.contenido, { width: anchoContenido }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <MarcaRoomLink />
+          <BarraSuperior />
           <View style={styles.filaEncabezado}>
             <Text accessibilityRole="header" style={styles.titulo}>Tus conversaciones</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
