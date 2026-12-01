@@ -173,3 +173,41 @@ describe("búsqueda paginada de habitaciones (Room_Link)", () => {
     expect(resultado).toEqual({ items: [{ id: "room-1", photosCount: 2, locationId: null }], hayMas: false });
   });
 });
+
+describe("menú de módulos móvil (Room_Link)", async () => {
+  const { ACCESOS_RAPIDOS, esRutaActiva, seccionesMenu } = await import(
+    "../Room_Link/src/components/navegacion/modulos"
+  );
+  const titulos = (roles) => seccionesMenu(roles).map(({ titulo }) => titulo);
+
+  it("muestra Administración solo a usuarios admin", () => {
+    expect(titulos(undefined)).toEqual(["Descubrir", "Mi espacio"]);
+    expect(titulos(["user", "host"])).toEqual(["Descubrir", "Mi espacio"]);
+    expect(titulos(["user", "admin"])).toEqual(["Descubrir", "Mi espacio", "Administración"]);
+  });
+
+  it("cada ruta del menú existe como pantalla de Expo Router y no se repite", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const url = await import("node:url");
+    const app = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "../Room_Link/src/app");
+    const rutas = [
+      ...ACCESOS_RAPIDOS,
+      ...seccionesMenu(["admin"]).flatMap(({ modulos }) => modulos),
+    ].map(({ ruta }) => ruta);
+    expect(new Set(rutas).size).toBe(rutas.length);
+    for (const ruta of rutas) {
+      const nombre = `${ruta.slice(1)}.tsx`;
+      const existe = fs.existsSync(path.join(app, nombre)) || fs.existsSync(path.join(app, "(pestanas)", nombre));
+      expect(existe, ruta).toBe(true);
+    }
+  });
+
+  it("marca como activa la ruta aunque venga con grupo de Expo Router o subruta", () => {
+    expect(esRutaActiva("/(pestanas)/explorar", "/explorar")).toBe(true);
+    expect(esRutaActiva("/explorar", "/explorar")).toBe(true);
+    expect(esRutaActiva("/acuerdos/123", "/acuerdos")).toBe(true);
+    expect(esRutaActiva("/explorar-otro", "/explorar")).toBe(false);
+    expect(esRutaActiva("/perfil", "/explorar")).toBe(false);
+  });
+});
