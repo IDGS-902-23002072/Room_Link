@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe("Fase 1 · base de monitoreo aislada", () => {
-  it("Las 12 tablas de monitoreo están completas :: Se revisó el esquema separado y se confirmaron las 12 tablas del plan, sin tablas inventadas en la base principal.", () => {
+  it("Las 12 tablas de monitoreo están completas :: Se revisó el esquema separado y se confirmaron las 12 tablas del plan, más la del programador, sin tablas inventadas en la base principal.", () => {
     expect(Object.keys(monitorSchema)).toEqual([
       "monRequestLog",
       "monError",
@@ -56,6 +56,9 @@ describe("Fase 1 · base de monitoreo aislada", () => {
       "monSloCompliance",
       "monCaseEvent",
       "monIncident",
+      // Única tabla posterior al plan: guarda el intervalo de cada tarea
+      // programada. Cualquier otra adición debe justificarse igual que esta.
+      "monScheduleConfig",
     ]);
   });
 
