@@ -14,6 +14,9 @@ dudas sobre qué cubre cada uno.
 | `npm run test:integration` | Pruebas de integración (`tests/integration/`) contra **MySQL real** (requiere `DB_*`). |
 | `npm run test:smoke` | Smoke end-to-end in-memory (`tests/smoke/`), cubre los 13 módulos. |
 | `npm run test:regression` | typecheck → db:check → unit → integration → smoke (todo encadenado). |
+| `npm run test:functional` | Suite funcional de los flujos principales, en memoria. La corre el programador. |
+| `npm run test:availability` | Suite de disponibilidad (`/health` y `/ready`, con la base arriba y caída). La corre el programador. |
+| `npm run test:monitor` | Suite de infraestructura de monitoreo (F1/F2/F3/F5). La corre el programador. |
 | `npm run test:unit:bun` | Unitarias con runtime Bun. |
 
 ### `frontend/` (app móvil React Native Web — vitest + E2E)
@@ -58,6 +61,7 @@ Para correrlo **localmente** necesitás, en paralelo:
 |---|---|---|
 | **ci.yml** | PR → `develop`/`main`, push → `develop` | Rápido, sin BD: frontend `npm test` (unit vitest); backend typecheck + db:check + unit (Bun) + compat Node. |
 | **integration.yml** | push → `develop` | Backend: migraciones + `test:integration` contra MySQL (servicio). El frontend no tiene integration propia. |
+| **status-release.yml** | push → `main` tocando el monitoreo, manual | Compila el backend y la web, y despliega el servicio de estado en `vm-roomlink-status`. Verifica `/health` y que el tablero devuelva los 16 módulos. |
 | **regression.yml** | PR → `main`, push → `main`, manual | **Gate dev→main (por velocidad, solo acá).** Job `regression-backend`: typecheck → db:check → migrate → unit → integration → smoke (MySQL). Job `e2e-mobile`: levanta MySQL + backend + build/servido del móvil + corre el **E2E en navegador real**. |
 | pr-labeler.yml | PR | Etiqueta el PR según el prefijo de la rama. |
 | release.yml | tag `v*.*.*` | Build de release (EAS). |
@@ -65,6 +69,19 @@ Para correrlo **localmente** necesitás, en paralelo:
 Regla: lo **rápido** (lint, typecheck, unit) corre en cada PR vía `ci.yml`; lo
 **pesado** (integración MySQL, smoke, E2E de navegador) corre en el gate
 `regression.yml` **solo al llegar a `main`**.
+
+## Las suites programadas
+
+El programador del servicio de estado corre `funcional`, `disponibilidad` y
+`monitor` en el intervalo configurado desde `/estado/panel` (mínimo 5 min,
+máximo 60, por los límites del SLA). Cada corrida deja sus resultados en
+`mon_test_run` / `mon_test_result`, con el SLI y el módulo tomados del
+`[SLI x.y]` del título, y de ahí sale el verde/rojo por día de la página de
+estado. El detalle está en [observabilidad-estado.md](observabilidad-estado.md).
+
+Esas tres suites tardan ~10 s en conjunto y corren en memoria, por eso caben en
+un intervalo de 5 minutos. La suite Playwright de QA final **no** se programa:
+necesita MySQL, Mailpit, los builds de la web y de Expo, y Chromium.
 
 ## QA final por rol
 
