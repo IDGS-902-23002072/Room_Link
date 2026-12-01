@@ -156,11 +156,14 @@ export function PantallaNotificaciones() {
 
   useEffect(() => {
     if (!sesion) return;
-    if (vista === 'preferences') {
-      void cargarPreferencias();
-    } else {
-      void cargarLista(vista === 'unread');
-    }
+    const temporizador = setTimeout(() => {
+      if (vista === 'preferences') {
+        void cargarPreferencias();
+      } else {
+        void cargarLista(vista === 'unread');
+      }
+    }, 0);
+    return () => clearTimeout(temporizador);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vista, sesion]);
 

@@ -29,7 +29,7 @@ import {
 } from './api';
 import { CampoPerfil } from './componentes/CampoPerfil';
 import { Accion, Tarjeta, Texto } from '../comunes/InterfazModulo';
-import { esTelefonoNacional, normalizarTelefonoGuardado } from '../comunes/validacionCampos';
+import { esTelefonoValido, normalizarTelefonoGuardado } from '../comunes/validacionCampos';
 
 const MAX_BIOGRAFIA = 300;
 
@@ -67,8 +67,8 @@ function validarPerfil(perfil: PerfilFormulario): string | null {
   }
 
   const telefono = perfil.telefono?.trim();
-  if (telefono && !esTelefonoNacional(telefono)) {
-    return 'Escribe un número de teléfono de México de 10 dígitos.';
+  if (telefono && !esTelefonoValido(telefono)) {
+    return 'Escribe un número de teléfono válido.';
   }
 
   const presupuestoMin = perfil.presupuestoMin.trim();
@@ -326,8 +326,9 @@ export function PantallaPerfil() {
               <CampoPerfil
                 alCambiar={actualizarCampo('telefono')}
                 etiqueta="Teléfono"
-                ayuda="10 dígitos de México, sin lada internacional. Opcional."
+                ayuda="Acepta lada internacional y separadores comunes. Opcional."
                 keyboardType="phone-pad"
+                maxLength={30}
                 valor={perfil.telefono ?? ''}
               />
             </Tarjeta>
@@ -453,7 +454,7 @@ export function PantallaPerfil() {
               </Link>
               <Link href="/notificaciones" asChild>
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   style={({ pressed }) => [
                     styles.botonSecundario,
                     pressed && styles.botonPresionado,
@@ -464,9 +465,35 @@ export function PantallaPerfil() {
                 </Pressable>
               </Link>
 
+              <Link href="/chats" asChild>
+                <Pressable
+                  accessibilityRole="link"
+                  style={({ pressed }) => [
+                    styles.botonSecundario,
+                    pressed && styles.botonPresionado,
+                  ]}>
+                  <Text style={styles.textoBotonSecundario}>
+                    Mensajes
+                  </Text>
+                </Pressable>
+              </Link>
+
+              <Link href="/mis-roomies" asChild>
+                <Pressable
+                  accessibilityRole="link"
+                  style={({ pressed }) => [
+                    styles.botonSecundario,
+                    pressed && styles.botonPresionado,
+                  ]}>
+                  <Text style={styles.textoBotonSecundario}>
+                    Mis roomies
+                  </Text>
+                </Pressable>
+              </Link>
+
               <Link href="/conexiones" asChild>
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   style={({ pressed }) => [
                     styles.botonSecundario,
                     pressed && styles.botonPresionado,
@@ -479,7 +506,7 @@ export function PantallaPerfil() {
 
               <Link href="/acuerdos" asChild>
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   style={({ pressed }) => [
                     styles.botonSecundario,
                     pressed && styles.botonPresionado,
@@ -492,7 +519,7 @@ export function PantallaPerfil() {
 
               <Link href="/compatibilidad-detalle" asChild>
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   style={({ pressed }) => [
                     styles.botonSecundario,
                     pressed && styles.botonPresionado,
@@ -505,7 +532,7 @@ export function PantallaPerfil() {
 
               <Link href="/galeria-fotos" asChild>
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   style={({ pressed }) => [
                     styles.botonSecundario,
                     pressed && styles.botonPresionado,
@@ -530,7 +557,7 @@ export function PantallaPerfil() {
                   </Link>
                   <Link href="/moderacion" asChild>
                     <Pressable
-                      accessibilityRole="button"
+                      accessibilityRole="link"
                       style={({ pressed }) => [
                         styles.botonAdmin,
                         pressed && styles.botonPresionado,
@@ -542,7 +569,7 @@ export function PantallaPerfil() {
                   </Link>
                   <Link href="/sanciones" asChild>
                     <Pressable
-                      accessibilityRole="button"
+                      accessibilityRole="link"
                       style={({ pressed }) => [
                         styles.botonAdmin,
                         pressed && styles.botonPresionado,

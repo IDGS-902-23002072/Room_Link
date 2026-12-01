@@ -162,7 +162,8 @@ export function PantallaCompatibilidadDetalle({
   }, [userId, candidatoId, candidateIdInicial]);
 
   useEffect(() => {
-    void cargarDatos();
+    const temporizador = setTimeout(() => void cargarDatos(), 0);
+    return () => clearTimeout(temporizador);
   }, [cargarDatos]);
 
   const seleccionarCandidato = async (id: string) => {

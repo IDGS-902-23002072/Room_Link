@@ -1,6 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { normalizarHistorial, validarMensaje } from "../Room_Link/src/modulos/chats/logica";
 import { esDenunciaDeAnuncio, validarDecisionModeracion } from "../Room_Link/src/modulos/moderacion/logica";
+import {
+  esEntradaTelefono,
+  esTelefonoValido,
+  esTextoPermitido,
+} from "../Room_Link/src/modulos/comunes/validacionCampos";
+
+describe("validación de entradas móviles", () => {
+  it("permite texto legítimo y rechaza controles invisibles", () => {
+    expect(esTextoPermitido("Ana O'Connor")).toBe(true);
+    expect(esTextoPermitido('La habitación "Azul"')).toBe(true);
+    expect(esTextoPermitido("Pendiente -- confirmar")).toBe(true);
+    expect(esTextoPermitido("Línea uno\nLínea dos", true)).toBe(true);
+    expect(esTextoPermitido("texto\u0000oculto")).toBe(false);
+  });
+
+  it("acepta durante la edición los formatos que valida el backend", () => {
+    expect(esEntradaTelefono("+52 477 111 2222")).toBe(true);
+    expect(esEntradaTelefono("477 111-2222")).toBe(true);
+    expect(esTelefonoValido("+52 477 111 2222")).toBe(true);
+    expect(esTelefonoValido("abc")).toBe(false);
+  });
+});
 
 describe("reglas de mensajería unificada (Room_Link)", () => {
   it("normaliza texto válido y mantiene el orden cronológico por id", () => {
@@ -36,6 +58,64 @@ describe("permisos y configuración de notificaciones Android (Room_Link)", () =
     expect(perms).toContain("android.permission.POST_NOTIFICATIONS");
     expect(perms).toContain("android.permission.VIBRATE");
     expect(perms).toContain("android.permission.RECEIVE_BOOT_COMPLETED");
+  });
+});
+
+describe("navegación móvil accesible (Room_Link)", () => {
+  it("mantiene todas las pestañas principales y rutas de recuperación para mensajes", async () => {
+    const fs = await import("node:fs");
+    const url = await import("node:url");
+    const path = await import("node:path");
+    const dir = path.dirname(url.fileURLToPath(import.meta.url));
+    const raiz = path.resolve(dir, "../Room_Link/src");
+    const nativa = fs.readFileSync(path.join(raiz, "components/navegacion-pestanas.tsx"), "utf8");
+    const web = fs.readFileSync(path.join(raiz, "components/navegacion-pestanas.web.tsx"), "utf8");
+    const perfil = fs.readFileSync(path.join(raiz, "modulos/perfil/PantallaPerfil.tsx"), "utf8");
+
+    for (const ruta of ["explorar", "anuncios", "solicitudes", "chats", "perfil"]) {
+      expect(nativa).toContain(`name="${ruta}"`);
+      expect(web).toContain(`href="/${ruta}"`);
+      expect(fs.existsSync(path.join(raiz, `app/(pestanas)/${ruta}.tsx`))).toBe(true);
+    }
+
+    expect(perfil).toContain('href="/chats"');
+    expect(perfil).toContain('href="/mis-roomies"');
+    expect(fs.existsSync(path.join(raiz, "app/mis-roomies.tsx"))).toBe(true);
+  });
+
+  it("conserva una entrada declarada para cada pantalla secundaria", async () => {
+    const fs = await import("node:fs");
+    const url = await import("node:url");
+    const path = await import("node:path");
+    const dir = path.dirname(url.fileURLToPath(import.meta.url));
+    const raiz = path.resolve(dir, "../Room_Link/src");
+    const directoriosNavegables = ["auth", "components", "modulos"];
+    const leerFuentes = (directorio) => fs.readdirSync(directorio, { withFileTypes: true })
+      .flatMap((entrada) => {
+        const ruta = path.join(directorio, entrada.name);
+        if (entrada.isDirectory()) return leerFuentes(ruta);
+        return /\.[jt]sx?$/u.test(entrada.name) ? [fs.readFileSync(ruta, "utf8")] : [];
+      });
+    const fuentes = directoriosNavegables
+      .flatMap((directorio) => leerFuentes(path.join(raiz, directorio)))
+      .concat([
+        fs.readFileSync(path.join(raiz, "app/_layout.tsx"), "utf8"),
+        fs.readFileSync(path.join(raiz, "app/(pestanas)/_layout.tsx"), "utf8"),
+      ])
+      .join("\n");
+    const rutasSecundarias = [
+      "acuerdos", "analytics", "buscar-roomies", "compatibilidad-detalle",
+      "conexiones", "cuenta", "encuesta", "galeria-fotos", "inmueble-detalle",
+      "mis-roomies", "moderacion", "notificaciones", "onboarding",
+      "postulaciones", "sanciones",
+    ];
+
+    for (const ruta of rutasSecundarias) {
+      expect(fuentes, `La ruta /${ruta} no tiene una entrada de navegación`).toMatch(
+        new RegExp(`["']/${ruta}(?:[?"']|\\b)`, "u"),
+      );
+      expect(fs.existsSync(path.join(raiz, `app/${ruta}.tsx`))).toBe(true);
+    }
   });
 });
 
@@ -171,5 +251,36 @@ describe("búsqueda paginada de habitaciones (Room_Link)", () => {
     expect(pathname).toBe("/api/v1/search/listings");
     expect(searchParams.get("availableNow")).toBe("true");
     expect(resultado).toEqual({ items: [{ id: "room-1", photosCount: 2, locationId: null }], hayMas: false });
+  });
+
+  it("conserva los identificadores de fotos del detalle para abrir la galería", async () => {
+    const { adaptarHabitacion } = await import("../Room_Link/src/modulos/exploracion/datos/habitaciones");
+    const fotos = [
+      { id: "photo-2", position: 2 },
+      { id: "photo-1", position: 1 },
+    ];
+
+    const habitacion = adaptarHabitacion({
+      id: "room-gallery",
+      hostId: "host-1",
+      title: "Habitación con fotos",
+      monthlyRent: 4200,
+      photosCount: 2,
+      availableFrom: null,
+      description: "Detalle",
+      locationId: null,
+      maxRoommates: 2,
+      photos: fotos,
+    });
+
+    expect(habitacion.fotosDetalle).toEqual(fotos);
+    expect(adaptarHabitacion({
+      id: "room-summary",
+      hostId: "host-1",
+      title: "Solo resumen",
+      monthlyRent: 4200,
+      photosCount: 0,
+      availableFrom: null,
+    }).fotosDetalle).toBeUndefined();
   });
 });

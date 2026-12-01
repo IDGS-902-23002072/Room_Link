@@ -133,9 +133,12 @@ export function PantallaModeracion() {
 
   useEffect(() => {
     if (!sesion || !esAdmin) return;
-    if (seccion === 'queue' && !cargado.queue) void cargarCola();
-    if (seccion === 'reports' && !cargado.reports) void cargarDenuncias();
-    if (seccion === 'history' && !cargado.history) void cargarHistorial();
+    const temporizador = setTimeout(() => {
+      if (seccion === 'queue' && !cargado.queue) void cargarCola();
+      if (seccion === 'reports' && !cargado.reports) void cargarDenuncias();
+      if (seccion === 'history' && !cargado.history) void cargarHistorial();
+    }, 0);
+    return () => clearTimeout(temporizador);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seccion, sesion, esAdmin]);
 

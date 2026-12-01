@@ -75,7 +75,9 @@ export function PantallaConexiones() {
   };
 
   useEffect(() => {
-    if (sesion) void cargar(direccion);
+    if (!sesion) return;
+    const temporizador = setTimeout(() => void cargar(direccion), 0);
+    return () => clearTimeout(temporizador);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [direccion, sesion]);
 
