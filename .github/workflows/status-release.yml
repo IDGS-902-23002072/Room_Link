@@ -1,0 +1,115 @@
+name: Status · desplegar monitoreo en su VM
+
+# Despliega el servicio de estado en vm-roomlink-status, aparte de la app.
+# No comparte el bloqueo `roomlink-production` a propósito: publicar la página
+# de estado nunca debe quedarse esperando a un despliegue de producción, ni al
+# revés.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/src/monitoring/**"
+      - "backend/src/modules/monitoring-status/**"
+      - "backend/src/modules/monitoring-admin/**"
+      - "backend/src/status-app.ts"
+      - "backend/src/status-server.ts"
+      - "backend/drizzle-monitor/**"
+      - "web/src/pages/Status/**"
+      - "web/src/pages/Monitoring/**"
+      - "scripts/deploy-status-release.sh"
+      - ".github/workflows/status-release.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roomlink-status
+  cancel-in-progress: false
+
+jobs:
+  deploy-status:
+    name: Publicar la página de estado y el panel
+    runs-on: ubuntu-latest
+    environment:
+      name: status
+      url: https://${{ vars.STATUS_VM_HOST }}/estado
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Compilar backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      # Mismo origen que el servicio: la página se sirve desde esta VM, así que
+      # VITE_API_URL queda vacío y el navegador llama a rutas relativas.
+      - name: Compilar la web (Vite) para el servicio de estado
+        working-directory: web
+        env:
+          VITE_API_URL: ""
+        run: |
+          npm ci
+          npm run build
+          rm -rf ../backend/public
+          cp -R dist ../backend/public
+          test -s ../backend/public/index.html
+
+      # Además del build, viajan las fuentes y las suites: el programador de
+      # esta VM corre `funcional`, `disponibilidad` y `monitor` con Vitest, que
+      # las ejecuta desde TypeScript, no desde dist/.
+      - name: Empaquetar
+        run: |
+          test -s backend/dist/src/status-server.js
+          test -s backend/dist/src/monitoring/migrate.js
+          test -d backend/tests/functional
+          test -d backend/tests/availability
+          tar -czf roomlink-status-release.tar.gz \
+            -C backend dist src tests drizzle-monitor public \
+            package.json package-lock.json tsconfig.json vitest.config.ts
+
+      - name: Desplegar por SSH
+        env:
+          SSH_HOST: ${{ vars.STATUS_VM_HOST }}
+          SSH_USER: ${{ secrets.STATUS_VM_USER }}
+          SSH_KEY: ${{ secrets.STATUS_VM_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STATUS_VM_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${SSH_HOST:?Falta la variable STATUS_VM_HOST}"
+          : "${SSH_USER:?Falta el secreto STATUS_VM_USER}"
+          : "${SSH_KEY:?Falta el secreto STATUS_VM_SSH_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Falta el secreto STATUS_VM_KNOWN_HOSTS}"
+          install -m 700 -d ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_status
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/id_status' EXIT
+          target="$SSH_USER@$SSH_HOST"
+          options=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -i "$HOME/.ssh/id_status")
+          scp "${options[@]}" roomlink-status-release.tar.gz "$target:/opt/roomlink-status/roomlink-status-release.tar.gz"
+          ssh "${options[@]}" "$target" 'bash -s' < scripts/deploy-status-release.sh
+
+      - name: Verificar que la página de estado responde
+        env:
+          STATUS_URL: https://${{ vars.STATUS_VM_HOST }}
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 10 "$STATUS_URL/health" \
+                 | jq -e '.service == "room-link-status"' >/dev/null \
+              && curl -fsS --max-time 10 "$STATUS_URL/api/v1/status/board?days=7" \
+                 | jq -e '.modules | length == 16' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "El servicio de estado no pasó la verificación HTTPS." >&2
+          exit 1
