@@ -11,27 +11,24 @@ import TestsTab from './TestsTab.jsx'
 import { currentMonth } from './monitoring.js'
 import styles from './Monitoring.module.css'
 
-const TABS = [
+const STATUS_TABS = [
   ['summary', 'Resumen'],
   ['tests', 'Pruebas'],
   ['logbook', 'Bitácora'],
   ['schedule', 'Programación'],
 ]
 
-/**
- * `tokenOverride` lo usa el despliegue de estado, donde no hay sesión de
- * `roomlink` y el panel se abre con el token de monitoreo.
- */
-const TAB_IDS = TABS.map(([id]) => id)
+const ADMIN_TABS = STATUS_TABS.filter(([id]) => id === 'summary' || id === 'logbook')
 
-export default function Monitoring({ tokenOverride }) {
+export default function Monitoring({ tokenOverride, statusPanel = false }) {
+  const tabs = statusPanel ? STATUS_TABS : ADMIN_TABS
   const { session } = useAuth()
   const [month, setMonth] = useState(currentMonth)
   // La pestaña vive en la URL para poder enlazar o guardar una vista concreta
   // (?tab=logbook, ?tab=tests). Un valor desconocido cae en el resumen.
   const [searchParams, setSearchParams] = useSearchParams()
   const pedida = searchParams.get('tab')
-  const tab = TAB_IDS.includes(pedida) ? pedida : 'summary'
+  const tab = tabs.some(([id]) => id === pedida) ? pedida : 'summary'
 
   function setTab(id) {
     const siguiente = new URLSearchParams(searchParams)
@@ -48,9 +45,9 @@ export default function Monitoring({ tokenOverride }) {
     const next = event.key === 'Home'
       ? 0
       : event.key === 'End'
-        ? TABS.length - 1
-        : (index + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length
-    setTab(TABS[next][0])
+        ? tabs.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length
+    setTab(tabs[next][0])
     tabRefs.current[next]?.focus()
   }
 
@@ -74,13 +71,13 @@ export default function Monitoring({ tokenOverride }) {
             </Button>
           </>
         }
-        description="Exporte mensual, pruebas automáticas, bitácora y programación. El estado por módulo está en la página pública."
+        description={statusPanel ? "Exportación mensual, pruebas automáticas, bitácora y programación." : "Consulta la bitácora y descarga los registros del mes."}
         eyebrow="ROOMLINK · ADMINISTRACIÓN"
         title="Monitoreo"
       />
 
       <div aria-label="Secciones de monitoreo" className={styles.tabs} role="tablist">
-        {TABS.map(([id, label], index) => (
+        {tabs.map(([id, label], index) => (
           <button
             aria-controls={`monitor-panel-${id}`}
             aria-selected={tab === id}
@@ -105,7 +102,7 @@ export default function Monitoring({ tokenOverride }) {
         id={`monitor-panel-${tab}`}
         role="tabpanel"
       >
-        {tab === 'summary' ? <SummaryTab key={`${month}-${reload}`} month={month} token={token} /> : null}
+        {tab === 'summary' ? <SummaryTab statusPanel={statusPanel} key={`${month}-${reload}`} month={month} token={token} /> : null}
         {tab === 'tests' ? <TestsTab key={reload} token={token} /> : null}
         {tab === 'logbook' ? <LogbookTab key={`${month}-${reload}`} month={month} token={token} /> : null}
         {tab === 'schedule' ? <ScheduleTab key={reload} token={token} /> : null}

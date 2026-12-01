@@ -96,7 +96,7 @@ export default function StatusAdmin() {
           Olvidar token
         </Button>
       </div>
-      <Monitoring tokenOverride={token} />
+      <Monitoring statusPanel tokenOverride={token} />
     </main>
   )
 }

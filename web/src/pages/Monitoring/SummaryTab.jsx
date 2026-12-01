@@ -15,7 +15,7 @@ import styles from './Monitoring.module.css'
  * El estado al día se ve en la página pública; aquí queda lo que sí sirve
  * siempre: bajarse los datos crudos.
  */
-export default function SummaryTab({ month, token }) {
+export default function SummaryTab({ month, token, statusPanel }) {
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -65,8 +65,7 @@ export default function SummaryTab({ month, token }) {
 
       <Notice tone="info" title="¿Dónde veo el estado al día?">
         La disponibilidad y la funcionalidad por módulo, con su histórico diario, están en la{' '}
-        <a href="/estado">página pública de estado</a>. El detalle de cada corrida está en{' '}
-        <strong>Pruebas</strong> y cada evento en <strong>Bitácora</strong>.
+        <a href="/estado">página pública de estado</a>. {statusPanel && <>El detalle de cada corrida está en <strong>Pruebas</strong>. </>}Consulta los eventos en <strong>Bitácora</strong>.
       </Notice>
     </div>
   )
