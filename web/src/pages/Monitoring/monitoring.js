@@ -36,10 +36,6 @@ export function getSummary(month, token) {
   return apiRequest(`${BASE}/summary${query({ month })}`, { token })
 }
 
-export function getSlis(month, token) {
-  return apiRequest(`${BASE}/slis${query({ month })}`, { token })
-}
-
 export function getTestRuns({ cursor, limit = 10 }, token) {
   return apiRequest(`${BASE}/tests/runs${query({ cursor, limit })}`, { token })
 }
@@ -60,7 +56,7 @@ export function runTestSuite(suite, token) {
   })
 }
 
-export function getLogbook({ month, from, to, module, type, status, inSli, includeExcluded, scope, cursor, limit = 50 }, token) {
+export function getLogbook({ month, from, to, module, type, status, inSli, includeExcluded, scope, requestId, cursor, limit = 50 }, token) {
   return apiRequest(
     `${BASE}/logbook${query({
       month,
@@ -72,6 +68,7 @@ export function getLogbook({ month, from, to, module, type, status, inSli, inclu
       inSli: inSli ? 'true' : undefined,
       includeExcluded: includeExcluded ? 'true' : undefined,
       scope,
+      requestId,
       cursor,
       limit,
     })}`,
@@ -92,8 +89,67 @@ export async function downloadRequestsCsv(month, token) {
   URL.revokeObjectURL(url)
 }
 
-export function formatPercent(value) {
-  return value === null || value === undefined ? 'sin dato' : `${Number(value).toFixed(1)} %`
+/** Tablero por módulo y día. Público: la página de estado no pide sesión. */
+export function getStatusBoard({ days = 90, source = 'all' } = {}) {
+  return apiRequest(`/api/v1/status/board${query({ days, source })}`)
+}
+
+/** Límites de intervalo del SLA. Públicos, para validar antes de pedir. */
+export function getScheduleLimits() {
+  return apiRequest('/api/v1/status/schedule/limits')
+}
+
+export function getSchedule(token) {
+  return apiRequest(`${BASE}/schedule`, { token })
+}
+
+export function updateSchedule(task, { intervalMinutes, enabled }, token) {
+  return apiRequest(`${BASE}/schedule/${encodeURIComponent(task)}`, {
+    method: 'PUT',
+    token,
+    body: JSON.stringify({ intervalMinutes, enabled }),
+  })
+}
+
+export const VERDICTS = {
+  ok: { label: 'Operativo', tone: 'success', short: 'cumplió' },
+  degradado: { label: 'Degradado', tone: 'warning', short: 'fuera de umbral' },
+  fallo: { label: 'Con fallos', tone: 'danger', short: 'falló' },
+  'sin-dato': { label: 'Sin datos', tone: 'neutral', short: 'sin mediciones' },
+}
+
+export function verdictOf(verdict) {
+  return VERDICTS[verdict] ?? VERDICTS['sin-dato']
+}
+
+/** Día `YYYY-MM-DD` ya en hora de León; se muestra sin volver a desplazarlo. */
+export function formatDay(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) return 'Fecha no disponible'
+  return new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T12:00:00.000Z`))
+}
+
+/**
+ * Frase para el tooltip de un día. Dice qué se midió y cómo salió, para que el
+ * veredicto no dependa solo del color de la barra.
+ */
+export function describeDay(day) {
+  const parts = []
+  if (day.tests.total > 0) {
+    parts.push(`${day.tests.total - day.tests.failed}/${day.tests.total} pruebas pasaron`)
+  }
+  if (day.requests.total > 0) {
+    parts.push(`${day.requests.total} peticiones, ${day.requests.notGood} fuera de umbral`)
+  }
+  if (day.probes.total > 0) {
+    parts.push(`${day.probes.total} sondeos, ${day.probes.down} caídos`)
+  }
+  const detail = parts.length > 0 ? parts.join(' · ') : 'sin mediciones ese día'
+  return `${formatDay(day.day)}: ${verdictOf(day.verdict).label} — ${detail}`
 }
 
 export function formatDuration(ms) {
@@ -123,14 +179,23 @@ export function formatUtc6(iso) {
   }).format(local)
 }
 
-export function stateOf(sli) {
-  if (sli.state === 'met') return { label: 'Cumple', tone: 'success' }
-  if (sli.state === 'unmet') return { label: 'No cumple', tone: 'danger' }
-  return { label: 'Sin dato', tone: 'neutral' }
+/**
+ * "Quién" en una sola frase: rol y un fragmento del identificador de sesión.
+ * Nunca hay nombre ni correo — la base de monitoreo no los guarda.
+ */
+export function describeActor({ actorRole, actorId }) {
+  const rol = ROLE_LABELS[actorRole] ?? actorRole ?? null
+  const corto = actorId ? `${actorId.slice(0, 8)}…` : null
+  if (rol && corto) return `${rol} · ${corto}`
+  if (rol) return rol
+  if (corto) return corto
+  return 'sin sesión'
 }
 
-export function isNearGoal(sli) {
-  return sli.state === 'unmet' && sli.margin !== null && sli.margin >= -2
+const ROLE_LABELS = {
+  seeker: 'buscador',
+  host: 'anfitrión',
+  admin: 'administrador',
 }
 
 export const EVENT_TYPES = [
