@@ -8,6 +8,7 @@ import Notice from '../../components/Notice/Notice.jsx'
 import { asyncEffect } from '../../hooks/asyncEffect.js'
 import {
   EVENT_TYPES,
+  describeActor,
   formatDuration,
   formatLocal,
   getLogbook,
@@ -25,13 +26,18 @@ export default function LogbookTab({ month, token }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [rangeError, setRangeError] = useState('')
+  // Traza: al elegir una operación se muestran solo sus pasos, en orden.
+  const [traza, setTraza] = useState(null)
   const cursor = history[page]
 
   useEffect(() => asyncEffect(async (isActive) => {
     setLoading(true)
     try {
       const scope = filters.type === '' || filters.type === 'business' ? 'operations' : undefined
-      const result = await getLogbook({ ...filters, scope, month, cursor, limit: 50 }, token)
+      const result = await getLogbook(
+        { ...filters, scope: traza ? undefined : scope, requestId: traza, month, cursor, limit: 50 },
+        token,
+      )
       if (isActive()) {
         setData(result)
         setError('')
@@ -44,7 +50,13 @@ export default function LogbookTab({ month, token }) {
     } finally {
       if (isActive()) setLoading(false)
     }
-  }), [filters, month, cursor, token])
+  }), [filters, month, cursor, token, traza])
+
+  function trazar(requestId) {
+    setTraza(requestId)
+    setHistory([null])
+    setPage(0)
+  }
 
   function apply(event) {
     event.preventDefault()
@@ -136,6 +148,15 @@ export default function LogbookTab({ month, token }) {
         {rangeError ? <Notice tone="error">{rangeError}</Notice> : null}
       </Card>
 
+      {traza ? (
+        <Notice role="status" tone="info" title="Trazabilidad de una operación">
+          Se muestran, del primero al último, todos los pasos que compartieron la solicitud{' '}
+          <code>{traza}</code>: la petición, lo que hizo en el negocio y el error si lo hubo.{' '}
+          <Button onClick={() => trazar(null)} size="sm" variant="secondary">
+            Volver a la bitácora completa
+          </Button>
+        </Notice>
+      ) : null}
       {loading ? <p className={styles.loading} role="status">Cargando bitácora…</p> : null}
       {error ? (
         <Notice role="alert" tone="error" title="Bitácora no disponible">
@@ -159,6 +180,7 @@ export default function LogbookTab({ month, token }) {
                 <th scope="col">Módulo</th>
                 <th scope="col">Operación</th>
                 <th scope="col">Mensaje</th>
+                <th scope="col">Quién</th>
                 <th scope="col">Solicitud</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Duración</th>
@@ -177,8 +199,22 @@ export default function LogbookTab({ month, token }) {
                   <td className={styles.cellMessage} title={item.message || 'Sin mensaje'}>
                     {item.message || '—'}
                   </td>
+                  <td title={item.actorId ? `Sesión ${item.actorId}` : 'Sin sesión asociada'}>
+                    {describeActor(item)}
+                  </td>
                   <td className={styles.cellRequest} title={item.requestId || 'Sin identificador'}>
-                    {item.requestId || '—'}
+                    {item.requestId ? (
+                      <button
+                        className={styles.traceButton}
+                        onClick={() => trazar(item.requestId)}
+                        title="Ver los pasos de esta operación en orden"
+                        type="button"
+                      >
+                        {item.requestId.slice(0, 8)}…
+                      </button>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td>
                     <Badge tone={item.status === 'éxito' ? 'success' : 'danger'}>{item.status}</Badge>
