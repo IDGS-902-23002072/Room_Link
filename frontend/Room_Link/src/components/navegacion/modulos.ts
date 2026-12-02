@@ -8,7 +8,7 @@ import type { AndroidSymbol } from 'expo-symbols';
 export type RutaModulo =
   | '/explorar' | '/buscar-roomies' | '/encuesta'
   | '/anuncios' | '/solicitudes' | '/conexiones' | '/mis-roomies' | '/acuerdos' | '/galeria-fotos'
-  | '/perfil' | '/chats' | '/notificaciones' | '/cuenta'
+  | '/compatibilidad-detalle' | '/perfil' | '/chats' | '/notificaciones' | '/cuenta'
   | '/moderacion' | '/analytics' | '/sanciones';
 
 export interface ModuloMenu {
@@ -35,6 +35,7 @@ const DESCUBRIR: SeccionMenu = {
   titulo: 'Descubrir',
   modulos: [
     { ruta: '/explorar', etiqueta: 'Encuentra tu habitación', icono: 'home' },
+    { ruta: '/compatibilidad-detalle', etiqueta: 'Afinidad y perfiles guardados', icono: 'favorite' },
     { ruta: '/buscar-roomies', etiqueta: 'Buscar roomies', icono: 'person_search' },
   ],
 };
