@@ -1,3 +1,4 @@
+import { volverA } from '@/components/navegacion/volver';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -272,7 +273,7 @@ export function PantallaCompatibilidadDetalle({
     <SafeAreaView style={styles.pantalla} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.barraSuperior}>
-          <Pressable onPress={() => router.back()} style={styles.botonVolver}>
+          <Pressable onPress={() => volverA('/buscar-roomies')} style={styles.botonVolver}>
             <Text style={styles.textoVolver}>‹ Volver</Text>
           </Pressable>
           <Text style={styles.eyebrow}>ROOMLINK / 06</Text>

@@ -1,3 +1,4 @@
+import { volverA } from '@/components/navegacion/volver';
 // M09 — Vista del arrendador: postulaciones de una habitación.
 //   M09.1 "Personas interesadas"  → lista (tabs Nuevas / Resueltas)
 //   M09.2 "Conoce a tu candidato"  → detalle del candidato
@@ -154,7 +155,7 @@ export default function PantallaPostulaciones({
   const volver = () => {
     if (vista === 'decision') return setVista('candidato');
     if (vista === 'candidato') return setVista('lista');
-    router.back();
+    volverA('/anuncios');
   };
 
   const nombreCand = (p: Postulacion) => nombres[p.applicantId] ?? 'Candidato';

@@ -211,3 +211,25 @@ describe("menú de módulos móvil (Room_Link)", async () => {
     expect(esRutaActiva("/perfil", "/explorar")).toBe(false);
   });
 });
+
+describe("validación de formularios móviles", async () => {
+  const { errorCorreo, errorClaveNueva } = await import("../Room_Link/src/auth/validaciones");
+  const { edadDesdeNacimiento } = await import("../Room_Link/src/modulos/perfil/edad");
+  it("acepta correos con espacios exteriores y rechaza direcciones incompletas", () => {
+    expect(errorCorreo("  usuaria+app@dominio.mx ")).toBe("");
+    for (const valor of ["", "sin-arroba", "dos@@dominio.mx", "con espacio@dominio.mx"]) {
+      expect(errorCorreo(valor)).toBeTruthy();
+    }
+  });
+  it("respeta los ocho caracteres de la contraseña nueva", () => {
+    expect(errorClaveNueva("1234567")).toBeTruthy();
+    expect(errorClaveNueva("12345678")).toBe("");
+  });
+  it("valida días reales y calcula la edad en el día del cumpleaños", () => {
+    const hoy = new Date(2026, 11, 2);
+    expect(edadDesdeNacimiento("2025-02-29", hoy)).toBeNull();
+    expect(edadDesdeNacimiento("2008-02-29", hoy)).toBe(18);
+    expect(edadDesdeNacimiento("2008-12-03", hoy)).toBe(17);
+    expect(edadDesdeNacimiento("2008-12-02", hoy)).toBe(18);
+  });
+});

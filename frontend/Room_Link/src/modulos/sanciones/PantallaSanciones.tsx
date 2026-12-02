@@ -1,5 +1,5 @@
+import { volverA } from '@/components/navegacion/volver';
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -32,7 +32,7 @@ const TIPOS_SANCION: { key: TipoSancion; label: string }[] = [
 
 export function PantallaSanciones() {
   const { sesion } = useSesion();
-  const router = useRouter();
+
   const { width } = useWindowDimensions();
   const anchoContenido = Math.min(width, 460);
   const esAdmin = Boolean(sesion?.usuario.roles?.includes('admin'));
@@ -63,7 +63,7 @@ export function PantallaSanciones() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.back()}
+            onPress={() => volverA('/perfil')}
             style={styles.botonPrimario}>
             <Text style={styles.textoBotonPrimario}>Volver</Text>
           </Pressable>
@@ -158,7 +158,7 @@ export function PantallaSanciones() {
         <View style={styles.encabezadoNavegacion}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.back()}
+            onPress={() => volverA('/perfil')}
             style={styles.botonVolver}>
             <Text style={styles.textoVolver}>‹</Text>
           </Pressable>

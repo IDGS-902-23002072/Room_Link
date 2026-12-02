@@ -1,6 +1,7 @@
+import { volverA } from '@/components/navegacion/volver';
 import { color } from '@/constants/roomlink';
 
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -59,7 +60,7 @@ export function PantallaDetalleInmueble({
   listingId: string;
   tabInicial?: TabM08;
 }) {
-  const router = useRouter();
+
   const { sesion } = useSesion();
 
   const [tab, setTab] = useState<TabM08>(tabInicial);
@@ -214,7 +215,7 @@ export function PantallaDetalleInmueble({
     <SafeAreaView style={styles.pantalla} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.barraSuperior}>
-          <Pressable onPress={() => router.back()} style={styles.botonVolver}>
+          <Pressable onPress={() => volverA('/explorar')} style={styles.botonVolver}>
             <Text style={styles.textoVolver}>‹ Volver</Text>
           </Pressable>
           <Text style={styles.eyebrow}>ROOMLINK / 08</Text>

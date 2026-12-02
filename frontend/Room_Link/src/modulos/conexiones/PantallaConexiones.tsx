@@ -1,5 +1,5 @@
+import { volverA } from '@/components/navegacion/volver';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -42,7 +42,7 @@ function coloresEstado(status: ConexionDto['status']) {
 
 export function PantallaConexiones() {
   const { sesion } = useSesion();
-  const router = useRouter();
+
   const { width } = useWindowDimensions();
   const anchoContenido = Math.min(width, 460);
   const userId = sesion?.usuario.id ?? '';
@@ -163,7 +163,7 @@ export function PantallaConexiones() {
         <View style={styles.encabezadoNavegacion}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.back()}
+            onPress={() => volverA('/solicitudes')}
             style={styles.botonVolver}>
             <Text style={styles.textoVolver}>‹</Text>
           </Pressable>

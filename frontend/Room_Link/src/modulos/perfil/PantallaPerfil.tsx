@@ -27,6 +27,7 @@ import {
   perfilDesdeApi,
   type PerfilFormulario,
 } from './api';
+import { edadDesdeNacimiento } from './edad';
 import { CampoPerfil } from './componentes/CampoPerfil';
 import { Accion, Tarjeta, Texto } from '../comunes/InterfazModulo';
 
@@ -104,20 +105,8 @@ function normalizarPerfil(perfil: PerfilFormulario): PerfilFormulario {
   };
 }
 
-function edadDesdeNacimiento(valor: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
-  const fecha = new Date(`${valor}T00:00:00Z`);
-  if (Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== valor) return null;
-  const hoy = new Date();
-  const anioActual = hoy.getFullYear();
-  const mesDiaActual = hoy.getMonth() * 100 + hoy.getDate();
-  const mesDiaNacimiento = fecha.getUTCMonth() * 100 + fecha.getUTCDate();
-  return anioActual - fecha.getUTCFullYear() - Number(mesDiaActual < mesDiaNacimiento);
-}
-
 export function PantallaPerfil() {
   const { sesion } = useSesion();
-  const esAdmin = Boolean(sesion?.usuario.roles?.includes('admin'));
   const [perfil, setPerfil] = useState<PerfilFormulario>(PERFIL_VACIO);
   const [perfilGuardado, setPerfilGuardado] = useState<PerfilFormulario>(PERFIL_VACIO);
   const [cargando, setCargando] = useState(true);
@@ -449,45 +438,6 @@ export function PantallaPerfil() {
                   <Text style={styles.textoBotonSecundario}>Cuenta y notificaciones</Text>
                 </Pressable>
               </Link>
-              <Link href="/notificaciones" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.botonSecundario,
-                    pressed && styles.botonPresionado,
-                  ]}>
-                  <Text style={styles.textoBotonSecundario}>
-                    Centro de notificaciones
-                  </Text>
-                </Pressable>
-              </Link>
-
-              <Link href="/conexiones" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.botonSecundario,
-                    pressed && styles.botonPresionado,
-                  ]}>
-                  <Text style={styles.textoBotonSecundario}>
-                    Solicitudes de conexión
-                  </Text>
-                </Pressable>
-              </Link>
-
-              <Link href="/acuerdos" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.botonSecundario,
-                    pressed && styles.botonPresionado,
-                  ]}>
-                  <Text style={styles.textoBotonSecundario}>
-                    Acuerdos de convivencia
-                  </Text>
-                </Pressable>
-              </Link>
-
               <Link href="/compatibilidad-detalle" asChild>
                 <Pressable
                   accessibilityRole="button"
@@ -513,45 +463,6 @@ export function PantallaPerfil() {
                   </Text>
                 </Pressable>
               </Link>
-
-              {esAdmin && (
-                <>
-                  <Link href="/analytics" asChild>
-                    <Pressable
-                      accessibilityRole="link"
-                      style={({ pressed }) => [
-                        styles.botonAdmin,
-                        pressed && styles.botonPresionado,
-                      ]}>
-                      <Text style={styles.textoBotonAdmin}>Dashboard de analítica (Admin)</Text>
-                    </Pressable>
-                  </Link>
-                  <Link href="/moderacion" asChild>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.botonAdmin,
-                        pressed && styles.botonPresionado,
-                      ]}>
-                      <Text style={styles.textoBotonAdmin}>
-                        Panel de moderación (Admin)
-                      </Text>
-                    </Pressable>
-                  </Link>
-                  <Link href="/sanciones" asChild>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.botonAdmin,
-                        pressed && styles.botonPresionado,
-                      ]}>
-                      <Text style={styles.textoBotonAdmin}>
-                        Panel de sanciones (Admin)
-                      </Text>
-                    </Pressable>
-                  </Link>
-                </>
-              )}
 
               <Pressable
                 accessibilityRole="button"
@@ -745,19 +656,6 @@ const styles = StyleSheet.create({
     color: color.accion,
     fontSize: 14,
     fontWeight: '600',
-  },
-  botonAdmin: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 11,
-    backgroundColor: color.menta,
-    marginTop: 8,
-  },
-  textoBotonAdmin: {
-    color: color.accion,
-    fontSize: 14,
-    fontWeight: '700',
   },
   botonCerrarSesion: {
     minHeight: 46,

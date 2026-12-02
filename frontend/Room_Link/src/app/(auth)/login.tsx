@@ -3,17 +3,22 @@ import { useState } from 'react';
 
 import { iniciarSesion } from '@/auth/api-auth';
 import { entrarConGoogle, googleDisponible } from '@/auth/google-sign-in';
+import { errorCorreo } from '@/auth/validaciones';
 import { Aviso, BotonPrimario, Campo, Enlace, PantallaAuth } from '@/auth/ui';
 
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [validar, setValidar] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
   async function entrar() {
+    if (cargando) return;
+    setValidar(true);
     setError('');
+    if (errorCorreo(email) || !password) return;
     setCargando(true);
     try {
       await iniciarSesion(email.trim(), password);
@@ -40,13 +45,12 @@ export default function Login() {
 
   return (
     <PantallaAuth
-      portada
       titulo="Inicia sesión"
-      subtitulo="Accede a tus búsquedas, postulaciones y conversaciones."
     >
       <Campo
         etiqueta="Correo electrónico"
         testID="login-email"
+        error={validar ? errorCorreo(email) : undefined}
         valor={email}
         onChangeText={setEmail}
         placeholder="tu@correo.com"
@@ -55,6 +59,7 @@ export default function Login() {
       <Campo
         etiqueta="Contraseña"
         testID="login-password"
+        error={validar ? (!password ? 'Escribe tu contraseña.' : '') : undefined}
         valor={password}
         onChangeText={setPassword}
         placeholder="••••••••"

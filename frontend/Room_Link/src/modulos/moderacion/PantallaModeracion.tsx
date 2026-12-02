@@ -1,5 +1,5 @@
+import { volverA } from '@/components/navegacion/volver';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -71,7 +71,7 @@ function estiloChipEstado(status?: string) {
 
 export function PantallaModeracion() {
   const { sesion } = useSesion();
-  const router = useRouter();
+
   const { width } = useWindowDimensions();
   const anchoContenido = Math.min(width, 460);
 
@@ -191,7 +191,7 @@ export function PantallaModeracion() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.back()}
+              onPress={() => volverA('/perfil')}
               style={styles.botonPrimario}>
               <Text style={styles.textoBotonPrimario}>Volver</Text>
             </Pressable>
@@ -644,7 +644,7 @@ export function PantallaModeracion() {
         <View style={styles.encabezadoNavegacion}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.back()}
+            onPress={() => volverA('/perfil')}
             style={styles.botonVolver}>
             <Text style={styles.textoVolver}>‹</Text>
           </Pressable>

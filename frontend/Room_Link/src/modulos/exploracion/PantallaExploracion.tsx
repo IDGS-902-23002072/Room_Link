@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -228,7 +228,10 @@ export function PantallaExploracion() {
           </>
         ) : (
           <>
-            <Text accessibilityRole="header" style={styles.titulo}>Buscar habitación</Text>
+            <View style={styles.resultados}>
+              <Text accessibilityRole="header" style={styles.titulo}>Buscar habitación</Text>
+              <Link href="/buscar-roomies" style={styles.roomies}>Buscar roomies</Link>
+            </View>
             <BuscadorHabitaciones
               busqueda={busqueda}
               filtroActivo={filtro}
@@ -291,6 +294,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingTop: 0, paddingBottom: 80, gap: 12,
   },
   titulo: { color: color.tinta, fontSize: 28, fontWeight: '700', letterSpacing: -0.8 },
+  roomies: { color: color.accion, fontSize: 14, fontWeight: '600', paddingVertical: 14 },
   subtitulo: { color: color.secundario, fontSize: 15, lineHeight: 22 },
   resultados: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: 8 },
   seccion: { color: color.tinta, fontSize: 22, fontWeight: '600', letterSpacing: -0.45 },
