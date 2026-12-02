@@ -69,6 +69,18 @@ jobs:
           DB_NAME: roomlink
         run: bun run db:migrate:bun
 
+      - name: Preparar esquema independiente de monitoreo
+        env:
+          MYSQL_PWD: roomlink_root
+          MONITOR_DB_HOST: 127.0.0.1
+          MONITOR_DB_PORT: 3306
+          MONITOR_DB_USER: roomlink_monitor
+          MONITOR_DB_PASSWORD: roomlink_monitor_school
+          MONITOR_DB_NAME: roomlink_monitor
+        run: |
+          docker exec -i -e MYSQL_PWD "${{ job.services.mysql.id }}" mysql -uroot < ../infra/mysql/init-monitor.sql
+          bun run db:monitor:migrate
+
       - name: Unit tests (reporte JSON para F3)
         run: bun run test:unit:json
 
@@ -79,6 +91,11 @@ jobs:
           DB_USER: roomlink_app
           DB_PASSWORD: roomlink_school
           DB_NAME: roomlink
+          MONITOR_DB_HOST: 127.0.0.1
+          MONITOR_DB_PORT: 3306
+          MONITOR_DB_USER: roomlink_monitor
+          MONITOR_DB_PASSWORD: roomlink_monitor_school
+          MONITOR_DB_NAME: roomlink_monitor
         run: bunx --bun vitest run tests/integration/
 
       - name: Smoke / regression suite
