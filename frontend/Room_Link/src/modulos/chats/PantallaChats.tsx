@@ -5,6 +5,7 @@ import { Link, useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -272,6 +273,7 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.areaSegura}>
         <ScrollView
           contentContainerStyle={[styles.contenido, { width: anchoContenido }]}
+          refreshControl={<RefreshControl refreshing={cargando && cargadaBandeja} onRefresh={cargarBandeja} tintColor={color.accion} />}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <BarraSuperior />
@@ -288,18 +290,7 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
                   <Text style={styles.textoBotonRecargar}>Solicitudes</Text>
                 </Pressable>
               </Link>
-              <Pressable
-                accessibilityRole="button"
-                onPress={cargarBandeja}
-                disabled={cargando}
-                style={({ pressed }) => [
-                  styles.botonRecargar,
-                  pressed && styles.presionado,
-                ]}>
-                <Text style={styles.textoBotonRecargar}>
-                  {cargando ? '…' : 'Actualizar'}
-                </Text>
-              </Pressable>
+
             </View>
           </View>
 
@@ -308,6 +299,7 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
             <TextInput
               value={busqueda}
               onChangeText={setBusqueda}
+              accessibilityLabel="Buscar conversación"
               placeholder="Buscar conversación"
               placeholderTextColor={color.secundario}
               style={styles.buscadorInput}
@@ -394,9 +386,9 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
               <View style={styles.vacioIcono}>
                 <Text style={styles.vacioIconoTexto}>💬</Text>
               </View>
-              <Text style={styles.vacioTitulo}>Sin conversaciones todavía</Text>
+              <Text style={styles.vacioTitulo}>{busqueda.trim() ? 'Sin coincidencias' : filtro === 'unread' ? 'Todo al día' : 'Sin conversaciones todavía'}</Text>
               <Text style={styles.vacioSubtitulo}>
-                Cuando una conexión o postulación sea aceptada, la verás aquí.
+                {busqueda.trim() ? 'Prueba con otro nombre.' : filtro === 'unread' ? 'Ya leíste todas tus conversaciones.' : 'Cuando una conexión o postulación sea aceptada, la verás aquí.'}
               </Text>
             </View>
           ) : null}
@@ -536,6 +528,7 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
                 setVista('bandeja');
                 void cargarBandeja();
               }}
+              accessibilityLabel="Volver a conversaciones"
               style={styles.botonVolver}>
               <Text style={styles.textoVolver}>‹</Text>
             </Pressable>
@@ -624,6 +617,7 @@ export function PantallaChats({ roomIdInicial }: { roomIdInicial?: string }) {
               <TextInput
                 value={textoMensaje}
                 onChangeText={setTextoMensaje}
+                accessibilityLabel="Mensaje"
                 placeholder="Escribe un mensaje…"
                 placeholderTextColor={color.secundario}
                 style={styles.compositorInput}
@@ -792,9 +786,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 92,
+    paddingBottom: 8,
   },
   filaEncabezado: {
+    flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
@@ -806,8 +801,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   botonVolver: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 18,
     backgroundColor: color.blanco,
     alignItems: 'center',

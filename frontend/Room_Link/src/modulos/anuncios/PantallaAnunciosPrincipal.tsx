@@ -396,14 +396,12 @@ export default function PantallaAnunciosPrincipal({
           Mis publicaciones
         </Text>
 
-        <Text style={styles.subtitulo}>
-          Gestiona los espacios que compartes.
-        </Text>
+
       </View>
 
       {/* FILTROS */}
 
-      <View style={styles.pestanas}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.franjaFiltros} contentContainerStyle={styles.pestanas}>
         {(
           [
             "Activas",
@@ -438,7 +436,7 @@ export default function PantallaAnunciosPrincipal({
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       {/* LISTA DE PUBLICACIONES */}
 
@@ -545,33 +543,13 @@ const styles = StyleSheet.create({
     letterSpacing: -0.9,
   },
 
-  subtitulo: {
-    color: color.secundario,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-
-  pestanas: {
-    marginHorizontal: 16,
-    backgroundColor: color.superficie,
-    borderRadius: 9,
-    flexDirection: "row",
-    padding: 3,
-    marginBottom: 12,
-  },
-
+  franjaFiltros: { flexGrow: 0, marginBottom: 12 },
+  pestanas: { paddingHorizontal: 16, gap: 8 },
   pestana: {
-    flex: 1,
-    alignItems: "center",
-    minHeight: 48,
-    justifyContent: "center",
-    paddingVertical: 6,
-    borderRadius: 10,
+    alignItems: "center", justifyContent: "center", minHeight: 44,
+    borderRadius: 16, paddingHorizontal: 14, backgroundColor: color.superficie,
   },
-
-  pestanaActiva: {
-    backgroundColor: color.blanco,
-  },
+  pestanaActiva: { backgroundColor: color.menta },
 
   textoPestana: {
     fontSize: 14,
