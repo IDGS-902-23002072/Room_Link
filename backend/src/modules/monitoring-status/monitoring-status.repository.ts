@@ -26,8 +26,10 @@ type SqlValue = string | number | Date | null;
 
 /** Siempre contra `roomlink_monitor`, con parámetros enlazados. */
 export class DrizzleMonitoringStatusRepository implements MonitoringStatusRepository {
+  constructor(private readonly db: Pick<typeof monitorPool, "execute"> = monitorPool) {}
+
   private async rows<T>(sql: string, params: SqlValue[] = []): Promise<T[]> {
-    const [result] = await monitorPool.execute(sql, params);
+    const [result] = await this.db.execute(sql, params);
     return result as T[] & RowDataPacket[];
   }
 

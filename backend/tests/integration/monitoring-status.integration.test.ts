@@ -36,9 +36,10 @@ describe("Monitoreo de estado contra MySQL", () => {
               (CURRENT_TIMESTAMP(6), 'down', 503, 5000, 'test', 'sondeo de integracion caido')`,
     );
     await run(
-      `INSERT INTO mon_request_log (occurred_at, method, route_pattern, status, duration_ms, sli_id, is_good, source, message)
-       VALUES (CURRENT_TIMESTAMP(6), 'GET', '/api/v1/applications/me', 200, 90, '9.4', 1, 'test', ''),
-              (CURRENT_TIMESTAMP(6), 'GET', '/api/v1/applications/me', 200, 9000, '9.4', 0, 'test', '')`,
+      `INSERT INTO mon_request_log (occurred_at, method, route_pattern, status, duration_ms, sli_id, is_good, source, request_id, message)
+       VALUES (CURRENT_TIMESTAMP(6), 'GET', '/api/v1/applications/me', 200, 90, '9.4', 1, 'test', ?, ''),
+              (CURRENT_TIMESTAMP(6), 'GET', '/api/v1/applications/me', 200, 9000, '9.4', 0, 'test', ?, '')`,
+      [runId, runId],
     );
   });
 
@@ -47,7 +48,8 @@ describe("Monitoreo de estado contra MySQL", () => {
     await run("DELETE FROM mon_test_run WHERE id = ?", [runId]);
     await run("DELETE FROM mon_probe WHERE message LIKE 'sondeo de integracion%'");
     await run(
-      "DELETE FROM mon_request_log WHERE source = 'test' AND route_pattern = '/api/v1/applications/me'",
+      "DELETE FROM mon_request_log WHERE source = 'test' AND request_id = ?",
+      [runId],
     );
     await run("DELETE FROM mon_schedule_config WHERE task = ?", [TASK]);
     await closeMonitorDatabase();
@@ -120,13 +122,39 @@ describe("Monitoreo de estado contra MySQL", () => {
   });
 
   it("source=real deja solo el tráfico de usuarios en las peticiones", async () => {
-    const hoy = leonDay(new Date());
-    const todas = await repository.getDailyRequests(since(), "all");
-    const reales = await repository.getDailyRequests(since(), "real");
-    // Las sembradas en beforeAll son source='test': aparecen en 'all' y no en 'real'.
-    expect(Number(todas.find((row) => row.module === "M9" && row.day === hoy)?.total ?? 0))
-      .toBeGreaterThanOrEqual(2);
-    expect(Number(reales.find((row) => row.module === "M9" && row.day === hoy)?.total ?? 0)).toBe(0);
+    const connection = await monitorPool.getConnection();
+    try {
+      await connection.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+      await connection.beginTransaction();
+      const repo = new DrizzleMonitoringStatusRepository(connection);
+      const at = new Date();
+      const day = leonDay(at);
+      const start = new Date(at.getTime() - 86_400_000);
+      const total = async (source: "all" | "real") => {
+        const rows = await repo.getDailyRequests(start, source);
+        return Number(rows.find((row) => row.module === "M9" && row.day === day)?.total ?? 0);
+      };
+      const insert = (source: "real" | "test" | "synthetic") => connection.execute(
+        `INSERT INTO mon_request_log (occurred_at, method, route_pattern, status, duration_ms, sli_id, is_good, source, message)
+         VALUES (?, 'GET', '/api/v1/applications/me', 200, 90, '9.4', 1, ?, '')`,
+        [at, source],
+      );
+
+      const allBefore = await total("all");
+      const realBefore = await total("real");
+      await insert("real");
+      expect(await total("real")).toBe(realBefore + 1);
+      await insert("test");
+      await insert("synthetic");
+      expect(await total("all")).toBe(allBefore + 3);
+      expect(await total("real")).toBe(realBefore + 1);
+    } finally {
+      try {
+        await connection.rollback();
+      } finally {
+        connection.release();
+      }
+    }
   });
 
   it("guarda y relee la configuración del programador", async () => {
