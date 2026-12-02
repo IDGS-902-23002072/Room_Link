@@ -954,14 +954,14 @@ test('Bitácora de Omar protege el acceso y exporta solo los registros filtrados
   await login(page, admin)
   await irA(page, 'Bitácora')
   await expect(page.getByRole('heading', { name: 'Bitácora', exact: true })).toBeVisible()
-  await page.getByLabel('Evento').selectOption('UserRegisteredEvent')
+  await page.getByLabel('Evento').selectOption({ label: 'Registro de cuenta' })
   await page.getByLabel('Usuario (ID)', { exact: true }).fill(viewer.id)
   await page.getByRole('button', { name: 'Filtrar', exact: true }).click()
   await expect(page.getByText('1 registro', { exact: true })).toBeVisible()
   const entry = page.getByRole('listitem').filter({ hasText: viewer.id })
-  await expect(entry.getByText('Registro de usuario', { exact: true })).toBeVisible()
+  await expect(entry.getByText('Registro de cuenta', { exact: true })).toBeVisible()
   await entry.getByRole('button', { name: 'Ver detalle' }).click()
-  await expect(entry.getByText(viewer.email, { exact: false })).toBeVisible()
+  await expect(entry.locator('pre')).toContainText(viewer.email)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Exportar página (CSV)' }).click(),
