@@ -1,7 +1,7 @@
+import { volverA } from '@/components/navegacion/volver';
 import { color } from '@/constants/roomlink';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Linking,
@@ -64,7 +64,7 @@ function formatearFecha(iso: string): string {
 
 export function PantallaNotificaciones() {
   const { sesion } = useSesion();
-  const router = useRouter();
+
   const { width } = useWindowDimensions();
   const anchoContenido = Math.min(width, 460);
 
@@ -244,7 +244,7 @@ export function PantallaNotificaciones() {
         <View style={styles.encabezadoNavegacion}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.back()}
+            onPress={() => volverA('/perfil')}
             style={styles.botonVolver}>
             <Text style={styles.textoVolver}>‹</Text>
           </Pressable>

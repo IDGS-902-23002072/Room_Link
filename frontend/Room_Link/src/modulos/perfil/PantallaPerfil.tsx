@@ -27,6 +27,7 @@ import {
   perfilDesdeApi,
   type PerfilFormulario,
 } from './api';
+import { edadDesdeNacimiento } from './edad';
 import { CampoPerfil } from './componentes/CampoPerfil';
 import { Accion, Tarjeta, Texto } from '../comunes/InterfazModulo';
 
@@ -44,8 +45,8 @@ const PERFIL_VACIO: PerfilFormulario = {
 
 function validarPerfil(perfil: PerfilFormulario): string | null {
   const nombre = perfil.nombre.trim();
-  if (nombre.length < 2 || nombre.length > 50) {
-    return 'El nombre debe tener entre 2 y 50 caracteres.';
+  if (nombre.length < 2 || nombre.length > 200) {
+    return 'El nombre debe tener entre 2 y 200 caracteres.';
   }
 
   const edadTexto = perfil.edad.trim();
@@ -104,20 +105,8 @@ function normalizarPerfil(perfil: PerfilFormulario): PerfilFormulario {
   };
 }
 
-function edadDesdeNacimiento(valor: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
-  const fecha = new Date(`${valor}T00:00:00Z`);
-  if (Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== valor) return null;
-  const hoy = new Date();
-  const anioActual = hoy.getFullYear();
-  const mesDiaActual = hoy.getMonth() * 100 + hoy.getDate();
-  const mesDiaNacimiento = fecha.getUTCMonth() * 100 + fecha.getUTCDate();
-  return anioActual - fecha.getUTCFullYear() - Number(mesDiaActual < mesDiaNacimiento);
-}
-
 export function PantallaPerfil() {
   const { sesion } = useSesion();
-  const esAdmin = Boolean(sesion?.usuario.roles?.includes('admin'));
   const [perfil, setPerfil] = useState<PerfilFormulario>(PERFIL_VACIO);
   const [perfilGuardado, setPerfilGuardado] = useState<PerfilFormulario>(PERFIL_VACIO);
   const [cargando, setCargando] = useState(true);
@@ -126,6 +115,7 @@ export function PantallaPerfil() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [vistaPrevia, setVistaPrevia] = useState(false);
+  const [editando, setEditando] = useState(false);
   const [alta, setAlta] = useState(false);
   const [nacimiento, setNacimiento] = useState('');
   const { width } = useWindowDimensions();
@@ -260,7 +250,7 @@ export function PantallaPerfil() {
           </View>
           <View style={styles.encabezadoTexto}>
             <Text accessibilityRole="header" style={styles.titulo}>Mi perfil</Text>
-            <Text style={styles.subtitulo}>Edita tu perfil y tus preferencias de vivienda</Text>
+            <Text style={styles.subtitulo}>{perfil.nombre || 'Tu cuenta RoomLink'}</Text>
           </View>
         </View>
 
@@ -268,171 +258,178 @@ export function PantallaPerfil() {
           <Text style={styles.estado}>Cargando tu perfil…</Text>
         ) : (
           <>
-            <View style={styles.tarjeta}>
-              <Text style={styles.tituloSeccion}>Datos personales</Text>
+            {editando || alta ? (
+              <>
+                <View style={styles.tarjeta}>
+                  <Text style={styles.tituloSeccion}>Datos personales</Text>
 
-              <View style={styles.filaCampos}>
-                <View style={styles.columnaPrincipal}>
+                  <View style={styles.filaCampos}>
+                    <View style={styles.columnaPrincipal}>
+                      <CampoPerfil
+                        accessibilityLabel="Nombre"
+                        alCambiar={actualizarCampo('nombre')}
+                        etiqueta="Nombre"
+                        maxLength={200}
+                        placeholder="Tu nombre completo"
+                        valor={perfil.nombre}
+                      />
+                    </View>
+                    {!alta && <View style={styles.columnaEdad}>
+                      <CampoPerfil
+                        accessibilityLabel="Edad"
+                        alCambiar={actualizarCampo('edad')}
+                        etiqueta="Edad"
+                        keyboardType="number-pad"
+                        maxLength={2}
+                        placeholder="24"
+                        valor={perfil.edad}
+                      />
+                    </View>}
+                  </View>
+
+                  {alta && <CampoPerfil alCambiar={setNacimiento} etiqueta="Fecha de nacimiento" maxLength={10} placeholder="AAAA-MM-DD" valor={nacimiento} />}
+
                   <CampoPerfil
-                    accessibilityLabel="Nombre"
-                    alCambiar={actualizarCampo('nombre')}
-                    etiqueta="Nombre"
-                    maxLength={50}
-                    placeholder="Tu nombre completo"
-                    valor={perfil.nombre}
+                    accessibilityLabel="Ocupación"
+                    alCambiar={actualizarCampo('ocupacion')}
+                    etiqueta="Ocupación"
+                    maxLength={160}
+                    placeholder="Estudiante, diseño gráfico"
+                    valor={perfil.ocupacion}
                   />
                 </View>
-                {!alta && <View style={styles.columnaEdad}>
+
+                <Tarjeta titulo="Información visible">
+                  <CampoPerfil alCambiar={actualizarCampo('ciudad')} etiqueta="Ciudad" ayuda="Se guarda en este dispositivo." maxLength={120} valor={perfil.ciudad ?? ''} />
+                  <CampoPerfil alCambiar={actualizarCampo('instagram')} autoCapitalize="none" etiqueta="Instagram (opcional)" maxLength={255} placeholder="@usuario" valor={perfil.instagram ?? ''} />
+                  <Accion alPulsar={() => setVistaPrevia(!vistaPrevia)} texto={vistaPrevia ? 'Ocultar vista previa' : 'Ver vista previa del perfil'} />
+                  {vistaPrevia && <>
+                    <Texto>{perfil.nombre || 'Tu nombre'}{perfil.edad ? `, ${perfil.edad} años` : ''}</Texto>
+                    <Texto secundario>{[perfil.ciudad, perfil.ocupacion, perfil.biografia, perfil.instagram].filter(Boolean).join(' · ')}</Texto>
+                  </>}
+                </Tarjeta>
+                <Tarjeta titulo="Datos de contacto">
+                  <Texto secundario>Correo de tu cuenta</Texto>
+                  <Texto>{sesion?.usuario.email}</Texto>
+                  <CampoPerfil alCambiar={actualizarCampo('telefono')} etiqueta="Teléfono" keyboardType="phone-pad" maxLength={30} valor={perfil.telefono ?? ''} />
+                </Tarjeta>
+
+                <View style={styles.tarjeta}>
+                  <View style={styles.filaTitulo}>
+                    <Text style={styles.tituloSeccion}>Sobre ti</Text>
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={[styles.contador, biografiaExcedida && styles.contadorExcedido]}>
+                      {perfil.biografia.length}/{MAX_BIOGRAFIA}
+                    </Text>
+                  </View>
+                  <Text style={styles.ayudaSeccion}>
+                    Cuéntale a tus futuros roomies cómo es vivir contigo.
+                  </Text>
                   <CampoPerfil
-                    accessibilityLabel="Edad"
-                    alCambiar={actualizarCampo('edad')}
-                    etiqueta="Edad"
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    placeholder="24"
-                    valor={perfil.edad}
+                    accessibilityLabel="Biografía"
+                    alCambiar={actualizarCampo('biografia')}
+                    ayuda={
+                      biografiaExcedida
+                        ? `Reduce ${perfil.biografia.length - MAX_BIOGRAFIA} caracteres para poder guardar.`
+                        : 'Máximo 300 caracteres.'
+                    }
+                    error={
+                      biografiaExcedida
+                        ? 'La biografía no puede superar los 300 caracteres.'
+                        : undefined
+                    }
+                    etiqueta="Biografía"
+                    multiline
+                    placeholder="Soy tranquilo, ordenado y me gusta cocinar…"
+                    valor={perfil.biografia}
                   />
-                </View>}
-              </View>
+                </View>
 
-              {alta && <CampoPerfil alCambiar={setNacimiento} etiqueta="Fecha de nacimiento" maxLength={10} placeholder="AAAA-MM-DD" valor={nacimiento} />}
+                <View style={styles.tarjeta}>
+                  <Text style={styles.tituloSeccion}>Preferencias de vivienda</Text>
+                  <Text style={styles.ayudaSeccion}>
+                    Nos ayuda a mostrarte espacios y roomies más afines.
+                  </Text>
 
-              <CampoPerfil
-                accessibilityLabel="Ocupación"
-                alCambiar={actualizarCampo('ocupacion')}
-                etiqueta="Ocupación"
-                maxLength={160}
-                placeholder="Estudiante, diseño gráfico"
-                valor={perfil.ocupacion}
-              />
-            </View>
+                  <CampoPerfil
+                    accessibilityLabel="Zona deseada"
+                    alCambiar={actualizarCampo('zona')}
+                    etiqueta="Zona deseada"
+                    maxLength={160}
+                    placeholder="Ej. Centro, Chapultepec"
+                    valor={perfil.zona}
+                  />
 
-            <Tarjeta titulo="Información visible">
-              <CampoPerfil alCambiar={actualizarCampo('ciudad')} etiqueta="Ciudad" ayuda="Se guarda en este dispositivo." maxLength={120} valor={perfil.ciudad ?? ''} />
-              <CampoPerfil alCambiar={actualizarCampo('instagram')} autoCapitalize="none" etiqueta="Instagram (opcional)" maxLength={255} placeholder="@usuario" valor={perfil.instagram ?? ''} />
-              <Accion alPulsar={() => setVistaPrevia(!vistaPrevia)} texto={vistaPrevia ? 'Ocultar vista previa' : 'Ver vista previa del perfil'} />
-              {vistaPrevia && <>
-                <Texto>{perfil.nombre || 'Tu nombre'}{perfil.edad ? `, ${perfil.edad} años` : ''}</Texto>
-                <Texto secundario>{[perfil.ciudad, perfil.ocupacion, perfil.biografia, perfil.instagram].filter(Boolean).join(' · ')}</Texto>
-              </>}
-            </Tarjeta>
-            <Tarjeta titulo="Datos de contacto">
-              <Texto secundario>Correo de tu cuenta</Texto>
-              <Texto>{sesion?.usuario.email}</Texto>
-              <CampoPerfil alCambiar={actualizarCampo('telefono')} etiqueta="Teléfono" keyboardType="phone-pad" maxLength={30} valor={perfil.telefono ?? ''} />
-            </Tarjeta>
+                  <View style={{ gap: 12 }}>
+                    <CampoPerfil
+                      accessibilityLabel="Presupuesto mínimo"
+                      alCambiar={actualizarCampo('presupuestoMin')}
+                      etiqueta="Presupuesto mínimo"
+                      keyboardType="number-pad"
+                      maxLength={10}
+                      placeholder="0"
+                      prefijo="$"
+                      sufijo="MXN"
+                      valor={perfil.presupuestoMin}
+                    />
+                    <CampoPerfil
+                      accessibilityLabel="Presupuesto máximo"
+                      alCambiar={actualizarCampo('presupuestoMax')}
+                      etiqueta="Presupuesto máximo"
+                      keyboardType="number-pad"
+                      maxLength={10}
+                      placeholder="0"
+                      prefijo="$"
+                      sufijo="MXN"
+                      valor={perfil.presupuestoMax}
+                    />
+                  </View>
+                </View>
 
-            <View style={styles.tarjeta}>
-              <View style={styles.filaTitulo}>
-                <Text style={styles.tituloSeccion}>Sobre ti</Text>
-                <Text
-                  accessibilityLiveRegion="polite"
-                  style={[styles.contador, biografiaExcedida && styles.contadorExcedido]}>
-                  {perfil.biografia.length}/{MAX_BIOGRAFIA}
-                </Text>
-              </View>
-              <Text style={styles.ayudaSeccion}>
-                Cuéntale a tus futuros roomies cómo es vivir contigo.
-              </Text>
-              <CampoPerfil
-                accessibilityLabel="Biografía"
-                alCambiar={actualizarCampo('biografia')}
-                ayuda={
-                  biografiaExcedida
-                    ? `Reduce ${perfil.biografia.length - MAX_BIOGRAFIA} caracteres para poder guardar.`
-                    : 'Máximo 300 caracteres.'
-                }
-                error={
-                  biografiaExcedida
-                    ? 'La biografía no puede superar los 300 caracteres.'
-                    : undefined
-                }
-                etiqueta="Biografía"
-                multiline
-                placeholder="Soy tranquilo, ordenado y me gusta cocinar…"
-                valor={perfil.biografia}
-              />
-            </View>
+                {error && (
+                  <View accessibilityRole="alert" style={styles.mensajeError}>
+                    <Text style={styles.textoError}>{error}</Text>
+                  </View>
+                )}
+                {aviso && (
+                  <View accessibilityRole="alert" style={styles.mensajeAviso}>
+                    <Text style={styles.textoAviso}>{aviso}</Text>
+                  </View>
+                )}
+                {exito && (
+                  <View accessibilityRole="alert" style={styles.mensajeExito}>
+                    <Text style={styles.textoExito}>{exito}</Text>
+                  </View>
+                )}
 
-            <View style={styles.tarjeta}>
-              <Text style={styles.tituloSeccion}>Preferencias de vivienda</Text>
-              <Text style={styles.ayudaSeccion}>
-                Nos ayuda a mostrarte espacios y roomies más afines.
-              </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: guardando || biografiaExcedida }}
+                  disabled={guardando || biografiaExcedida}
+                  onPress={guardar}
+                  style={({ pressed }) => [
+                    styles.botonGuardar,
+                    pressed && styles.botonPresionado,
+                    (guardando || biografiaExcedida) && styles.botonDeshabilitado,
+                  ]}>
+                  <Text style={styles.textoBoton}>
+                    {guardando ? 'Guardando…' : 'Guardar'}
+                  </Text>
+                </Pressable>
 
-              <CampoPerfil
-                accessibilityLabel="Zona deseada"
-                alCambiar={actualizarCampo('zona')}
-                etiqueta="Zona deseada"
-                maxLength={160}
-                placeholder="Ej. Centro, Chapultepec"
-                valor={perfil.zona}
-              />
-
-              <View style={styles.filaCampos}>
-                <CampoPerfil
-                  accessibilityLabel="Presupuesto mínimo"
-                  alCambiar={actualizarCampo('presupuestoMin')}
-                  etiqueta="Presupuesto mínimo"
-                  keyboardType="number-pad"
-                  maxLength={10}
-                  placeholder="0"
-                  prefijo="$"
-                  sufijo="MXN"
-                  valor={perfil.presupuestoMin}
-                />
-                <CampoPerfil
-                  accessibilityLabel="Presupuesto máximo"
-                  alCambiar={actualizarCampo('presupuestoMax')}
-                  etiqueta="Presupuesto máximo"
-                  keyboardType="number-pad"
-                  maxLength={10}
-                  placeholder="0"
-                  prefijo="$"
-                  sufijo="MXN"
-                  valor={perfil.presupuestoMax}
-                />
-              </View>
-            </View>
-
-            {error && (
-              <View accessibilityRole="alert" style={styles.mensajeError}>
-                <Text style={styles.textoError}>{error}</Text>
-              </View>
+                <Accion alPulsar={() => {
+                  setEditando(false);
+                  setPerfil(perfilGuardado);
+                  setNacimiento('');
+                  setError(null);
+                  setAviso(null);
+                  setExito(null);
+                }} deshabilitada={guardando} peligro texto="Cancelar cambios" />
+              </>
+            ) : (
+              <Accion texto="Editar perfil y preferencias" primaria alPulsar={() => setEditando(true)} />
             )}
-            {aviso && (
-              <View accessibilityRole="alert" style={styles.mensajeAviso}>
-                <Text style={styles.textoAviso}>{aviso}</Text>
-              </View>
-            )}
-            {exito && (
-              <View accessibilityRole="alert" style={styles.mensajeExito}>
-                <Text style={styles.textoExito}>{exito}</Text>
-              </View>
-            )}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: guardando || biografiaExcedida }}
-              disabled={guardando || biografiaExcedida}
-              onPress={guardar}
-              style={({ pressed }) => [
-                styles.botonGuardar,
-                pressed && styles.botonPresionado,
-                (guardando || biografiaExcedida) && styles.botonDeshabilitado,
-              ]}>
-              <Text style={styles.textoBoton}>
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </Text>
-            </Pressable>
-
-            <Accion alPulsar={() => {
-              setPerfil(perfilGuardado);
-              setNacimiento('');
-              setError(null);
-              setAviso(null);
-              setExito(null);
-            }} deshabilitada={guardando || (perfil === perfilGuardado && !nacimiento)} peligro texto="Cancelar cambios" />
 
             <View style={styles.tarjeta}>
               <Text style={styles.tituloSeccion}>Acciones y cuenta</Text>
@@ -441,45 +438,6 @@ export function PantallaPerfil() {
                   <Text style={styles.textoBotonSecundario}>Cuenta y notificaciones</Text>
                 </Pressable>
               </Link>
-              <Link href="/notificaciones" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.botonSecundario,
-                    pressed && styles.botonPresionado,
-                  ]}>
-                  <Text style={styles.textoBotonSecundario}>
-                    Centro de notificaciones
-                  </Text>
-                </Pressable>
-              </Link>
-
-              <Link href="/conexiones" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.botonSecundario,
-                    pressed && styles.botonPresionado,
-                  ]}>
-                  <Text style={styles.textoBotonSecundario}>
-                    Solicitudes de conexión
-                  </Text>
-                </Pressable>
-              </Link>
-
-              <Link href="/acuerdos" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.botonSecundario,
-                    pressed && styles.botonPresionado,
-                  ]}>
-                  <Text style={styles.textoBotonSecundario}>
-                    Acuerdos de convivencia
-                  </Text>
-                </Pressable>
-              </Link>
-
               <Link href="/compatibilidad-detalle" asChild>
                 <Pressable
                   accessibilityRole="button"
@@ -505,45 +463,6 @@ export function PantallaPerfil() {
                   </Text>
                 </Pressable>
               </Link>
-
-              {esAdmin && (
-                <>
-                  <Link href="/analytics" asChild>
-                    <Pressable
-                      accessibilityRole="link"
-                      style={({ pressed }) => [
-                        styles.botonAdmin,
-                        pressed && styles.botonPresionado,
-                      ]}>
-                      <Text style={styles.textoBotonAdmin}>Dashboard de analítica (Admin)</Text>
-                    </Pressable>
-                  </Link>
-                  <Link href="/moderacion" asChild>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.botonAdmin,
-                        pressed && styles.botonPresionado,
-                      ]}>
-                      <Text style={styles.textoBotonAdmin}>
-                        Panel de moderación (Admin)
-                      </Text>
-                    </Pressable>
-                  </Link>
-                  <Link href="/sanciones" asChild>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.botonAdmin,
-                        pressed && styles.botonPresionado,
-                      ]}>
-                      <Text style={styles.textoBotonAdmin}>
-                        Panel de sanciones (Admin)
-                      </Text>
-                    </Pressable>
-                  </Link>
-                </>
-              )}
 
               <Pressable
                 accessibilityRole="button"
@@ -737,19 +656,6 @@ const styles = StyleSheet.create({
     color: color.accion,
     fontSize: 14,
     fontWeight: '600',
-  },
-  botonAdmin: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 11,
-    backgroundColor: color.menta,
-    marginTop: 8,
-  },
-  textoBotonAdmin: {
-    color: color.accion,
-    fontSize: 14,
-    fontWeight: '700',
   },
   botonCerrarSesion: {
     minHeight: 46,

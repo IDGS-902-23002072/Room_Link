@@ -70,13 +70,13 @@ export function BuscadorHabitaciones({
 const styles = StyleSheet.create({
   enfocado: { borderColor: color.accion },
   campoBusqueda: {
-    minHeight: 56,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: color.borde,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: color.blanco,
   },
   iconoBusqueda: {
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   filtro: {
     paddingHorizontal: 18,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: color.blanco,
     borderWidth: 1,
     borderColor: color.borde,
@@ -110,15 +110,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   filtroActivo: {
-    backgroundColor: color.tinta,
-    borderColor: color.tinta,
+    backgroundColor: color.menta,
+    borderColor: color.accion,
   },
   textoFiltro: {
     color: color.secundario,
     fontSize: 14,
   },
   textoFiltroActivo: {
-    color: color.blanco,
+    color: color.accion,
     fontWeight: '700',
   },
 });

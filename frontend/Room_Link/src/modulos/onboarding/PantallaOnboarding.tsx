@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useOnboarding } from '@/auth/useOnboarding';
+import { edadDesdeNacimiento } from '@/modulos/perfil/edad';
 import { crearPerfil } from '@/modulos/perfil/api';
 
 const COL = {
@@ -32,7 +33,7 @@ const COL = {
   peligro: color.rosaTexto,
 };
 
-const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 
 function Campo({
   label,
@@ -50,6 +51,7 @@ function Campo({
     <View style={{ marginBottom: 14 }}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         style={styles.input}
         value={valor}
         onChangeText={onChange}
@@ -86,8 +88,11 @@ export default function PantallaOnboarding() {
   }
 
   async function guardarPerfil() {
-    if (!fullName.trim()) return setError('Ingresa tu nombre completo.');
-    if (!FECHA_RE.test(birthDate)) return setError('La fecha debe tener el formato AAAA-MM-DD.');
+    if (guardando) return;
+    if (fullName.trim().length < 2) return setError('Escribe un nombre de al menos 2 caracteres.');
+    const edad = edadDesdeNacimiento(birthDate);
+    if (edad === null) return setError('Escribe una fecha real con el formato AAAA-MM-DD.');
+    if (edad < 18) return setError('Debes tener al menos 18 años.');
     setGuardando(true);
     setError(null);
     try {
@@ -107,7 +112,7 @@ export default function PantallaOnboarding() {
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <Text style={styles.eyebrow}>ROOMLINK · BIENVENIDO</Text>
 
         {/* Paso 1 — Perfil */}
@@ -118,7 +123,7 @@ export default function PantallaOnboarding() {
               Paso 1 de 2. Necesitamos estos datos antes de que explores RoomLink.
             </Text>
 
-            <Campo label="Nombre completo" valor={fullName} onChange={setFullName} placeholder="Tu nombre" />
+            <Campo label="Nombre completo" maxLength={200} valor={fullName} onChange={setFullName} placeholder="Tu nombre" />
             <Campo
               label="Fecha de nacimiento"
               valor={birthDate}
@@ -126,10 +131,10 @@ export default function PantallaOnboarding() {
               placeholder="AAAA-MM-DD"
               autoCapitalize="none"
             />
-            <Campo label="Ocupación (opcional)" valor={occupation} onChange={setOccupation} placeholder="Estudiante, diseñador…" />
-            <Campo label="Sobre ti (opcional)" valor={bio} onChange={setBio} placeholder="Una frase sobre ti" multiline />
+            <Campo label="Ocupación (opcional)" maxLength={160} valor={occupation} onChange={setOccupation} placeholder="Estudiante, diseñador…" />
+            <Campo label="Sobre ti (opcional)" maxLength={300} valor={bio} onChange={setBio} placeholder="Una frase sobre ti" multiline />
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
             <Pressable
               style={[styles.boton, guardando && styles.deshabilitado]}

@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
@@ -229,14 +228,9 @@ export function PantallaExploracion() {
           </>
         ) : (
           <>
-            <View style={styles.hero}>
-              <Image source={require('@/assets/images/interior-roomlink.webp')} contentFit="cover" style={styles.heroImagen} />
-              <View style={styles.heroTexto}>
-                <Text style={styles.eyebrow}>TU SIGUIENTE CAPÍTULO</Text>
-                <Text accessibilityRole="header" style={styles.titulo}>Un espacio.
-Tu nueva vida.</Text>
-                <Text style={styles.subtitulo}>Encuentra el lugar y las personas con quienes quieres compartirlo.</Text>
-              </View>
+            <View style={styles.resultados}>
+              <Text accessibilityRole="header" style={styles.titulo}>Buscar habitación</Text>
+              <Link href="/buscar-roomies" style={styles.roomies}>Buscar roomies</Link>
             </View>
             <BuscadorHabitaciones
               busqueda={busqueda}
@@ -244,12 +238,6 @@ Tu nueva vida.</Text>
               alBuscar={(valor) => cambiarBusqueda(valor, filtro)}
               alCambiarFiltro={(valor) => cambiarBusqueda(busqueda, valor)}
             />
-            <View style={styles.accesos}>
-              <Link href="/buscar-roomies" style={styles.enlace}>Encuentra roomies  ↗</Link>
-              <Link href="/encuesta" style={[styles.enlace, styles.enlaceAfinidad]}>
-                {tieneTest ? 'Mi compatibilidad  ↗' : 'Descubre tu compatibilidad  ↗'}
-              </Link>
-            </View>
             <View style={styles.resultados}>
               <Text accessibilityRole="header" style={styles.seccion}>Habitaciones en renta</Text>
               {habitaciones.length > 0 && <Text style={styles.contador}>{habitaciones.length} visibles</Text>}
@@ -303,20 +291,11 @@ const styles = StyleSheet.create({
   area: { flex: 1, backgroundColor: color.blanco },
   contenido: {
     width: '100%', maxWidth: 520, alignSelf: 'center',
-    paddingHorizontal: 20, paddingTop: 0, paddingBottom: 110, gap: 20,
+    paddingHorizontal: 20, paddingTop: 0, paddingBottom: 80, gap: 12,
   },
-  hero: { backgroundColor: color.superficie, borderRadius: 8, overflow: 'hidden', marginHorizontal: -20 },
-  heroImagen: { width: '100%', height: 280 },
-  heroTexto: { paddingHorizontal: 24, paddingVertical: 28, gap: 12 },
-  eyebrow: { color: color.secundario, fontSize: 11, fontWeight: '700', letterSpacing: 2 },
-  titulo: { color: color.tinta, fontSize: 38, fontWeight: '600', letterSpacing: -1.4 },
+  titulo: { color: color.tinta, fontSize: 28, fontWeight: '700', letterSpacing: -0.8 },
+  roomies: { color: color.accion, fontSize: 14, fontWeight: '600', paddingVertical: 14 },
   subtitulo: { color: color.secundario, fontSize: 15, lineHeight: 22 },
-  accesos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  enlace: {
-    color: color.tinta, backgroundColor: color.superficie, padding: 14,
-    borderRadius: 8, fontSize: 13, fontWeight: '700', minHeight: 44, overflow: 'hidden',
-  },
-  enlaceAfinidad: { color: color.tinta, backgroundColor: color.superficie },
   resultados: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: 8 },
   seccion: { color: color.tinta, fontSize: 22, fontWeight: '600', letterSpacing: -0.45 },
   contador: { color: color.secundario, fontSize: 13, fontWeight: '600' },

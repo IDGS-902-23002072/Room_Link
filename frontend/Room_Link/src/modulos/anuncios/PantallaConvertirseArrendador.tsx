@@ -80,6 +80,7 @@ export default function PantallaConvertirseArrendador() {
   const puede = perfilCompleto && identidadOk && acepta;
 
   async function convertir() {
+    if (!puede || enviando) return;
     setEnviando(true);
     setError(null);
     try {
@@ -131,6 +132,13 @@ export default function PantallaConvertirseArrendador() {
               />
             </View>
 
+            {!perfilCompleto && (
+              <Link href="/perfil" asChild>
+                <Pressable accessibilityRole="link" style={styles.botonSecundario}>
+                  <Text style={styles.botonSecundarioTexto}>Completar mi perfil</Text>
+                </Pressable>
+              </Link>
+            )}
             {!identidadOk ? (
               <Link href="/galeria-fotos" asChild>
                 <Pressable style={styles.botonSecundario}>

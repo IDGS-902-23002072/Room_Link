@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { useSesion } from '@/auth/SesionContext';
 import PantallaPostulaciones from '@/modulos/postulaciones/PantallaPostulaciones';
@@ -10,7 +10,8 @@ export default function RutaPostulaciones() {
   }>();
 
   const { sesion, cargando } = useSesion();
-  if (cargando || !sesion || !listingId) return null;
+  if (cargando || !sesion) return null;
+  if (typeof listingId !== 'string' || !listingId.trim()) return <Redirect href="/anuncios" />;
 
   return (
     <PantallaPostulaciones

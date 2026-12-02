@@ -8,6 +8,7 @@ import {
 } from 'expo-router/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { color } from '@/constants/roomlink';
 import { ThemedText } from './themed-text';
 
 const iconos: Record<string, string> = {
@@ -84,13 +85,11 @@ function ListaPestanas({ children, ...props }: TabListProps) {
 
 const styles = StyleSheet.create({
   slot: {
-    height: '100%',
+    flex: 1, minHeight: 0,
   },
   contenedorLista: {
-    position: 'absolute',
     width: '100%',
-    bottom: 0,
-    paddingHorizontal: 22,
+    paddingHorizontal: 6,
     paddingTop: 10,
     paddingBottom: 12,
     justifyContent: 'center',
@@ -115,15 +114,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pestanaActiva: {
-    backgroundColor: '#E9DAEC',
+    backgroundColor: color.menta,
   },
   icono: {
-    color: '#817987',
+    color: color.secundario,
     fontSize: 15,
     lineHeight: 18,
   },
   iconoActivo: {
-    color: '#84658D',
+    color: color.accion,
   },
   presionado: {
     opacity: 0.7,

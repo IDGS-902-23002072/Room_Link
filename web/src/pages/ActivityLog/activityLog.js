@@ -4,7 +4,7 @@ export const PAGE_SIZE = 25
 
 // Eventos que hoy registra el backend (`action` = tipo de evento de dominio).
 export const ACTION_LABELS = {
-  UserRegisteredEvent: 'Registro de usuario',
+  UserRegisteredEvent: 'Registro de cuenta',
   ConnectionRequestedEvent: 'Solicitud de conexión',
   ConnectionAcceptedEvent: 'Conexión aceptada',
   ApplicationStatusChanged: 'Cambio de estado de postulación',

@@ -538,27 +538,18 @@ export function PantallaSolicitudes() {
 
       <View style={estilos.encabezado}>
         <BarraSuperior />
-        <Text style={[estilos.titulo, { color: colors.text }]}>
-          Mis conexiones
-        </Text>
-
-        <Text
-          style={[
-            estilos.subtitulo,
-            { color: colors.textSecondary },
-          ]}
-        >
-          Administra tus solicitudes de conexión.
-        </Text>
-        <Link href="/mis-roomies" style={[estilos.subtitulo, { color: colors.text, textDecorationLine: 'underline' }]}>
-          Mis roomies
-        </Link>
+        <View style={estilos.filaTitulo}>
+          <Text accessibilityRole="header" style={[estilos.titulo, { color: colors.text }]}>Mis conexiones</Text>
+          <Link href="/mis-roomies" style={estilos.enlaceRoomies}>Mis roomies</Link>
+        </View>
       </View>
 
       {/* PESTAÑAS */}
 
       <View style={estilos.pestanas}>
         <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: direccion === 'incoming' }}
           onPress={() => setDireccion('incoming')}
           style={[
             estilos.pestana,
@@ -576,6 +567,8 @@ export function PantallaSolicitudes() {
         </Pressable>
 
         <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: direccion === 'outgoing' }}
           onPress={() => setDireccion('outgoing')}
           style={[
             estilos.pestana,
@@ -656,7 +649,7 @@ const estilos = StyleSheet.create({
 
   encabezado: {
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 4,
     paddingBottom: 16,
     gap: 10,
   },
@@ -666,10 +659,8 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
   },
 
-  subtitulo: {
-    fontSize: 13,
-    marginTop: 5,
-  },
+  filaTitulo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  enlaceRoomies: { color: color.accion, fontSize: 14, fontWeight: '600', paddingVertical: 14 },
 
   pestanas: {
     flexDirection: 'row',

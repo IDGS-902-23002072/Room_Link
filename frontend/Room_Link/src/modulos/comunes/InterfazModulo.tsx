@@ -1,4 +1,5 @@
-import { Link, type Href } from 'expo-router';
+import { volverA } from '@/components/navegacion/volver';
+import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,9 @@ export function PantallaModulo({ titulo, detalle, volver, children }: {
   return (
     <SafeAreaView style={estilos.area}>
       <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
-        <Link href={volver} style={[estilos.enlace, estilos.volver]}>‹ Volver</Link>
+        <Pressable accessibilityRole="button" onPress={() => volverA(volver)} style={estilos.volver}>
+          <Text style={estilos.enlace}>‹ Volver</Text>
+        </Pressable>
         <Text accessibilityRole="header" style={estilos.titulo}>{titulo}</Text>
         <Texto secundario>{detalle}</Texto>
         {children}

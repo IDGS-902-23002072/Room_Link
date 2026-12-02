@@ -79,9 +79,11 @@ export function Campo({
   keyboardType,
   autoCapitalize = 'none',
   testID,
+  error,
 }: {
   etiqueta: string;
   testID?: string;
+  error?: string;
   valor: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
@@ -95,7 +97,7 @@ export function Campo({
       <TextInput
         accessibilityLabel={etiqueta}
         testID={testID}
-        style={estilos.input}
+        style={[estilos.input, error ? { borderColor: paleta.error } : undefined]}
         value={valor}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -105,6 +107,7 @@ export function Campo({
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
       />
+      {error ? <Text accessibilityRole="alert" style={{ color: paleta.error }}>{error}</Text> : null}
     </View>
   );
 }

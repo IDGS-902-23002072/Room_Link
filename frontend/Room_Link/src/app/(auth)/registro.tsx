@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { iniciarSesion, registrar } from '@/auth/api-auth';
 import { entrarConGoogle, googleDisponible } from '@/auth/google-sign-in';
+import { errorCorreo, errorClaveNueva } from '@/auth/validaciones';
 import { Aviso, BotonPrimario, Campo, Enlace, PantallaAuth, paleta } from '@/auth/ui';
 
 export default function Registro() {
@@ -11,13 +12,17 @@ export default function Registro() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [acepta, setAcepta] = useState(false);
+  const [validar, setValidar] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
   async function crear() {
+    if (cargando) return;
+    setValidar(true);
     setError('');
+    if (errorCorreo(email) || errorClaveNueva(password)) return;
     if (!acepta) {
-      setError('Debés aceptar los términos de servicio.');
+      setError('Debes aceptar los términos de servicio.');
       return;
     }
     setCargando(true);
@@ -48,19 +53,19 @@ export default function Registro() {
 
   return (
     <PantallaAuth
-      kicker="Bienvenido a RoomLink"
       titulo="Crea tu cuenta"
-      subtitulo="Da el primer paso hacia tu próximo hogar."
     >
       <Campo
         etiqueta="Correo electrónico"
+        error={validar ? errorCorreo(email) : undefined}
         valor={email}
         onChangeText={setEmail}
-        placeholder="cesar@correo.com"
+        placeholder="tu@correo.com"
         keyboardType="email-address"
       />
       <Campo
         etiqueta="Contraseña"
+        error={validar ? errorClaveNueva(password) : undefined}
         valor={password}
         onChangeText={setPassword}
         placeholder="Mínimo 8 caracteres"
